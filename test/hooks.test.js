@@ -36,6 +36,18 @@ test('post-tool: quiet when there is nothing to act on, context when there is', 
     assert.strictEqual(hook(home, s, 'post-tool', {}), '', 'delivered once');
 });
 
+test('a long message, such as a review, reaches the agent whole; other events are cut short', t => {
+    const { store, home, id, s } = setup(t);
+    const review = ['Review of #1 "Hooked" from the board: 2 comments.', '', '1. a.js:1', '   > x'.repeat(80), '   Fix.', '',
+        '2. b.js:2', '   > y', '   And this.'].join('\n');
+    store.as('user', () => store.send(s.id, review));
+    store.as('user', () => store.update(id, { title: 'T'.repeat(400) }));
+    const out = JSON.parse(hook(home, s, 'post-tool', { tool_name: 'Bash', tool_input: { command: 'ls' } }));
+    const text = out.hookSpecificOutput.additionalContext;
+    assert.ok(text.includes(review), 'the whole review');
+    assert.ok(!text.includes('T'.repeat(400)), 'an event other than a message is still cut short');
+});
+
 test('pre-tool and post-tool attribute an edit to the task file to the agent', t => {
     const { store, home, id, s } = setup(t);
     const file = store.get(id).path;

@@ -17,7 +17,9 @@ You are running inside a session started by the kanban board, as `{{session.name
   to check, run `kanban inbox`. It prints what is new and marks it read.
 - `task.user_changed` means the user edited your task while you worked. Re-read it (`kanban show <n>`)
   before carrying on, and follow the new version.
-- A `message.*` event is addressed to you; act on it or answer it.
+- A `message.*` event is addressed to you; act on it or answer it. A message that starts "Review of #n" is
+  the user's review of your branch from the board: each comment names `file:line` on your branch (or a
+  removed line) and quotes it. Work through every comment, then post a note on the task saying what changed.
 - `kanban post <task> "<text>"` adds a note to a task's activity, which the user and the orchestrator
   see. Use it for progress worth knowing and for questions on a task.
 - `kanban send <session|orchestrator|task:N> "<text>"` messages one session directly.

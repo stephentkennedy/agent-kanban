@@ -15,6 +15,7 @@
         activity: [],       // the open task's events
         taskTerm: null,     // the drawer's terminal, attached to the open task's session
         dockTerm: null,     // the orchestrator's terminal
+        changes: null,      // the drawer's Changes view
     };
 
     const LIVE = s => !!s && s.status !== 'exited' && s.status !== 'lost';
@@ -46,7 +47,8 @@
         el.onclick = onClick ? () => { el.hidden = true; onClick(); } : null;
         el.hidden = false;
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.hidden = true; }, onClick ? 10000 : isError ? 5000 : 2500);
+        const base = onClick ? 10000 : isError ? 5000 : 2500;
+        toastTimer = setTimeout(() => { el.hidden = true; }, Math.max(base, message.length * 60));
     }
 
     const fail = e => toast(e.message, true);
@@ -165,8 +167,9 @@
                 ${prio ? `<span class="prio" data-priority="${t.priority}" title="${t.priority} priority">${prio}</span>` : ''}
             </div>
             <div class="card-title">${markdown.inline(t.title)}</div>
-            ${t.session || t.claim || t.user_changed_unseen ? `<div class="card-agent">
+            ${t.session || t.claim || t.user_changed_unseen || reviewable(t) ? `<div class="card-agent">
                 ${t.session ? statusTag(t.session) : ''}
+                ${reviewable(t) ? `<button type="button" class="changes-link${t.status === 'review' ? ' review' : ''}" title="Review the changes on this task's branch">Changes</button>` : ''}
                 ${t.claim && !t.claim.actor.startsWith('agent:') ? `<span class="claim" title="Claimed">${esc(t.claim.actor)}</span>` : ''}
                 ${t.user_changed_unseen ? '<span class="changed" title="You changed this task; its agent has not read that yet">changed</span>' : ''}
             </div>` : ''}
@@ -176,6 +179,11 @@
                 ${t.checks_total ? `<span class="progress${pct === 100 ? ' complete' : ''}" title="${t.checks_done} of ${t.checks_total} checked"><span class="bar"><i style="width:${pct}%"></i></span>${t.checks_done}/${t.checks_total}</span>` : ''}
             </div>` : ''}`;
         el.addEventListener('click', e => {
+            if (e.target.closest('.changes-link')) {
+                e.stopPropagation();
+                openTask(t.id, 'changes');
+                return;
+            }
             const tag = e.target.closest('.tag');
             if (tag) {
                 e.stopPropagation();
@@ -197,6 +205,11 @@
             document.querySelectorAll('.drop-marker').forEach(m => m.remove());
         });
         return el;
+    }
+
+    // A task with a branch to look at: its agent has one, or it is waiting for review.
+    function reviewable(t) {
+        return !!(t.session && t.session.branch) || t.status === 'review';
     }
 
     // The card a drop at clientY would land before, or null for the end of the list.
@@ -322,8 +335,9 @@
 
     /* ---------- drawer ---------- */
 
-    async function openTask(id) {
+    async function openTask(id, tab) {
         if (state.dirty && state.task && state.task.id !== id && !confirm('Discard unsaved edits?')) return;
+        if (tab) state.tab = tab;
         try {
             state.task = await api('GET', `/api/tasks/${id}`);
         } catch (e) {
@@ -332,8 +346,8 @@
         }
         state.dirty = false;
         state.activity = [];
-        history.replaceState(null, '', `#${id}`);
-        renderDrawer();
+        history.replaceState(null, '', `#${id}${state.tab === 'changes' ? '/changes' : ''}`);
+        renderDrawer({ reload: true });
         loadActivity();
         document.querySelectorAll('.card.selected').forEach(el => el.classList.remove('selected'));
         const el = document.querySelector(`.card[data-id="${id}"]`);
@@ -346,7 +360,7 @@
         state.dirty = false;
         if (state.taskTerm) state.taskTerm.dispose();
         $('#drawer').hidden = true;
-        $('#drawer').classList.remove('wide');
+        $('#drawer').classList.remove('wide', 'full');
         history.replaceState(null, '', location.pathname);
         document.querySelectorAll('.card.selected').forEach(el => el.classList.remove('selected'));
     }
@@ -394,7 +408,7 @@
         };
     }
 
-    function renderDrawer({ keepEditor = false } = {}) {
+    function renderDrawer({ keepEditor = false, reload = false } = {}) {
         const t = state.task;
         const b = state.board;
         $('#drawer').hidden = false;
@@ -435,19 +449,34 @@
                 : `${h.field}: ${h.old || '—'} → ${h.new || '—'}`;
             return `<li><time>${esc(fmt(h.at))}</time>${esc(what)}${h.actor ? ` <span class="actor">${esc(h.actor)}</span>` : ''}</li>`;
         }).join('');
-        setTab(state.tab);
+        setTab(state.tab, { reload });
         renderActivity();
     }
 
-    function setTab(tab) {
+    // reload: the Changes tab loads the branch again (it does when it is chosen, or a task is opened on it).
+    function setTab(tab, { reload = false } = {}) {
+        const switched = state.tab !== tab;
         state.tab = tab;
         document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
         $('#d-preview').hidden = tab !== 'preview';
         $('#d-edit').hidden = tab !== 'edit';
         $('#d-agent').hidden = tab !== 'agent';
+        $('#d-changes').hidden = tab !== 'changes';
         $('#drawer').classList.toggle('wide', tab === 'agent');
+        $('#drawer').classList.toggle('full', tab === 'changes');
+        if (state.task) history.replaceState(null, '', `#${state.task.id}${tab === 'changes' ? '/changes' : ''}`);
         if (tab === 'edit') $('#d-body').focus();
         renderAgent();
+        renderChanges({ reload: reload || switched });
+    }
+
+    function renderChanges({ reload = false } = {}) {
+        const t = state.task;
+        if (!t || state.tab !== 'changes') return;
+        state.changes = state.changes || new window.KanbanChanges.View($('#d-changes'), {
+            api, toast, fail, onSent: () => loadActivity(),
+        });
+        if (reload || state.changes.taskId !== t.id) state.changes.open(t);
     }
 
     async function patch(changes) {
@@ -492,8 +521,16 @@
         const fmt = iso => new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
         $('#d-activity').innerHTML = state.activity.filter(e => e.type !== 'task.reordered').slice().reverse().map(e => `
             <li class="${e.type.startsWith('message.') ? 'message' : ''}${e.type === 'session.waiting' ? ' alert' : ''}">
-                <time>${esc(fmt(e.at))}</time><span class="actor">${esc(e.actor)}</span> ${esc(e.text || e.type)}
+                <time>${esc(fmt(e.at))}</time><span class="actor">${esc(e.actor)}</span> ${e.payload && e.payload.review ? reviewEntry(e) : esc(e.text || e.type)}
             </li>`).join('') || '<li class="hint">Nothing yet.</li>';
+    }
+
+    // A review is one long message: a line saying what it was, and the message itself on request.
+    function reviewEntry(e) {
+        const n = e.payload.comments || 0;
+        const what = e.type === 'message.sent' ? `Review sent to ${e.payload.to}` : 'Review kept on the task (no agent was running)';
+        return `${esc(what)}, ${n} comment${n === 1 ? '' : 's'}. <a href="#${e.task_id}/changes" data-changes>Changes</a>
+            <details class="review-text"><summary>The message</summary><pre>${esc(e.payload.text)}</pre></details>`;
     }
 
     /* ---------- agents ---------- */
@@ -779,6 +816,11 @@
         const el = e.target.closest('[data-copy]');
         if (el) navigator.clipboard.writeText(el.dataset.copy).then(() => toast('Path copied'), fail);
     });
+    $('#d-activity').addEventListener('click', e => {
+        if (!e.target.closest('[data-changes]')) return;
+        e.preventDefault();
+        setTab('changes');
+    });
     $('#d-msg-form').addEventListener('submit', async e => {
         e.preventDefault();
         const text = $('#d-msg').value.trim();
@@ -871,6 +913,10 @@
             if (state.task && e.task_id === state.task.id) {
                 clearTimeout(pendingActivity);
                 pendingActivity = setTimeout(loadActivity, 150);
+                // The agent may have committed: the Changes tab offers to reload rather than pulling the diff away.
+                if (state.changes && state.tab === 'changes' && ['session.idle', 'session.exited'].includes(e.type)) {
+                    state.changes.notice('The agent has finished a turn; reload to see what it changed.');
+                }
             }
         });
     }
@@ -884,8 +930,8 @@
         renderAgent();
     }).catch(fail);
     loadBoard().then(() => {
-        const id = Number(location.hash.slice(1));
-        if (id) openTask(id);
+        const [, id, tab] = location.hash.match(/^#(\d+)(?:\/(changes))?$/) || [];
+        if (id) openTask(Number(id), tab);
     }).catch(fail);
     connect();
 })();

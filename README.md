@@ -64,6 +64,8 @@ kanban list --missing                    # also tasks whose files have gone
 kanban show 12                           # metadata and the markdown; --json
 kanban history 12                        # every change, renames included
 kanban tags                              # tags in use, with counts; --json
+kanban diff 12                           # the task branch's changed files; --uncommitted, --json
+kanban diff 12 lib/store.js              # one file's diff
 
 kanban add "Offline progress report" --type feature --tags engine,ui --priority high
 kanban add "Bulk buy rounding" --body "Steps to reproduce..."   # --body replaces the template, and the
@@ -124,7 +126,8 @@ prints a warning in the CLI.
   Without it, the desktop's default handler opens the file.
 - Filter by search text, type, priority or tag. Clicking a tag on a card filters by it. Keyboard
   shortcuts: `/` searches, `n` adds a task, `Esc` closes the open task.
-- `http://127.0.0.1:4477/#12` opens task 12 directly.
+- `http://127.0.0.1:4477/#12` opens task 12 directly, and `#12/changes` opens it on its
+  [Changes](#reviewing-an-agents-changes) tab.
 - The column header's ⇡ switches a column between your own order and **attention first**, which floats
   tasks whose agent needs you to the top: blocked on a question first, then finished, then crashed.
   In progress and Review start in attention order.
@@ -160,6 +163,53 @@ node kanban.js serve --open
 
 Sessions run in tmux on a server of their own (`tmux -L kanban-<hash>`), so they keep running when the
 board's server stops. `kanban session attach <name>` opens one in your terminal.
+
+### Reviewing an agent's changes
+
+A task's **Changes** tab shows what its branch changes, without switching worktrees: the branch against the
+review base as a merge-base diff (what `git diff main...kanban/12-…` shows). Cards in Review, and cards whose
+agent has a branch, have a **Changes** button that opens it.
+
+- **The branch** is the one in the task's latest session record (a running session first), so it works after
+  the session has ended. With no session record, it is the configured branch name (`kanban/<id>-<slug>`, any
+  slug if the task has been renamed). Without a branch, the tab says so.
+- **The file list** gives each file's status (added, modified, deleted, renamed), its added and removed lines,
+  and how many comments it has. A file's diff is fetched when it comes into view. Binary files, and files with
+  more than `largeLines` changed lines or larger than `largeBytes`, are flagged rather than shown; a large one
+  loads on request. New files are shown whole.
+- **Unified or Split**, remembered in the browser. New and deleted files are always shown one-sided.
+- **Uncommitted** adds the changes in the worktree that has the branch checked out (staged, unstaged and
+  untracked files), listed apart from the commits.
+- **Viewed** collapses a file, and is remembered in the browser per task and per version of the file: a file
+  that changes since is shown again.
+- **Comments.** Click a line (its number or its text) to comment on it; Shift-click another line, or select text
+  across lines, for a range. On a removed line the comment is on the old file. Comments collect into a pending
+  review, kept on the server, and can be edited or deleted until it is sent.
+- **Send review** sends the review, with the optional overall comment, to the task's running agent as one
+  message (`message.sent`), so it reaches the agent like any other message. Each comment gives `file:line` on the
+  branch (or `file, removed line n`), the quoted lines and the comment. It is also in the task's Activity.
+- **No agent running?** The review is kept on the task as a note (`message.posted`). Resuming the agent delivers
+  it from its inbox; for a new agent, **Send to agent** on the kept review sends it.
+- **Earlier comments** are shown in the diff after a reload. A comment whose lines have changed since is marked
+  **Outdated** and shown with the lines it quoted. The quoted lines are read from git when the comment is made.
+
+The base and the size limits are set in `kanban.config.json` (defaults shown):
+
+```json
+{ "review": { "base": "main", "largeLines": 1500, "largeBytes": 524288 } }
+```
+
+Git runs asynchronously (`execFile`, argument lists, no shell), so a big diff does not hold up the board's
+terminals. A path in a request is used only if git listed it among the branch's changes, and branch names are
+checked against git's rules for ref names. Reviews are runtime state, like sessions: they live in `kanban.db`
+(the `reviews` and `review_comments` tables), not in `kanban.jsonl`.
+
+Endpoints, for scripts: `GET /api/tasks/:id/changes[?uncommitted=1]` (the summary, with the task's reviews),
+`GET /api/tasks/:id/changes/file?path=…&source=committed|uncommitted[&full=1]`, `GET /api/tasks/:id/reviews`,
+`POST /api/tasks/:id/review/comments` (`path`, `source`, `side` `new`/`old`, `line`, `end_line`, `body`),
+`PATCH` and `DELETE /api/tasks/:id/review/comments/:comment`, `DELETE /api/tasks/:id/review` (discard),
+`POST /api/tasks/:id/review/send` (`body`: the overall comment) and `POST /api/tasks/:id/reviews/:review/send`
+(a kept review, to the running agent).
 
 ### Events
 
@@ -198,6 +248,7 @@ question.
   "defaultProfile": "claude",
   "worktrees": { "dir": "../{{repo}}-worktrees", "branch": "kanban/{{task.id}}-{{task.slug}}", "setup": "npm ci" },
   "nudge": { "cooldownMs": 30000, "quietAfterTypingMs": 15000 },
+  "review": { "base": "main" },
   "profiles": {
     "claude": { "args": ["--permission-mode", "acceptEdits", "--name", "{{session.name}}", "--add-dir", "{{home}}",
                          "--settings", "{{claudeSettings}}", "--append-system-prompt", "{{system}}"] },
