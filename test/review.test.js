@@ -97,9 +97,14 @@ test('with no agent running, a review is kept on the task, and sent once one run
     assert.deepStrictEqual(noted.map(e => [e.type, e.payload.review]), [['message.posted', r.review.id]]);
 
     await assert.rejects(review.deliver(board, id, r.review.id), e => e.status === 409 && /Resume t1-shell/.test(e.message));
+    // Resumed, the same session has it already, and the review says so.
+    board.restartSession(session.id);
+    assert.strictEqual((await review.list(board, id))[0].reaches, 't1-shell');
+    board.setSessionStatus(session.id, 'exited');
     const fresh = fakeSession(board, { name: 't1-shell-2', task_id: id });
     const sent = await review.deliver(board, id, r.review.id, { actor: 'user' });
     assert.deepStrictEqual([sent.review.status, sent.session.name], ['sent', 't1-shell-2']);
+    assert.strictEqual((await review.list(board, id))[0].reaches, null, 'a new session does not have it');
     const got = board.inbox(fresh.id);
     assert.strictEqual(got.length, 1);
     assert.match(got[0].payload.text, /3 comments/);
@@ -125,6 +130,13 @@ test('a comment on uncommitted lines stays in place once they are committed', as
     git(wt, 'commit', '-qam', 'delta');
     const [pending] = await review.list(board, id);
     assert.deepStrictEqual([pending.comments[0].outdated, pending.comments[0].where], [false, 'committed']);
+});
+
+test('deleting a task deletes its reviews', async t => {
+    const { board, id } = repoFixture(t);
+    await threeComments(board, id);
+    board.remove(id);
+    assert.strictEqual(board.db.prepare('SELECT count(*) AS n FROM review_comments').get().n, 0);
 });
 
 test('the review comments survive reopening the database', async t => {

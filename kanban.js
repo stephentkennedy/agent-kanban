@@ -22,6 +22,8 @@ Board
   kanban show <task> [--json]        Metadata and the markdown
   kanban history <task>              What changed and when
   kanban tags [--json]               Tags in use
+  kanban diff <task> [--uncommitted] [--json]   The task branch's changed files against the review base
+  kanban diff <task> <path> [--uncommitted]     One file's diff (the board's Changes tab has the rest)
 
 Tasks
   kanban add <title> [--status <col>] [--priority <p>] [--type <type>] [--tags a,b]
@@ -78,7 +80,7 @@ Housekeeping
   Changes are recorded as made by "cli", or by the session in KANBAN_SESSION, or by KANBAN_ACTOR.`;
 
 const BOOLEAN = new Set(['json', 'all', 'edit', 'open', 'keep-file', 'top', 'help', 'missing', 'stage', 'quiet',
-    'peek', 'follow', 'orchestrator', 'force', 'no-enter', 'attention', 'resume', 'ro']);
+    'peek', 'follow', 'orchestrator', 'force', 'no-enter', 'attention', 'resume', 'ro', 'uncommitted']);
 
 function parseArgs(argv) {
     const pos = [], opts = {};
@@ -240,6 +242,42 @@ const commands = {
         if (opts.json) return json(tags);
         if (!tags.length) return console.log(c.grey('No tags.'));
         tags.forEach(t => console.log(`${t.tag} ${c.grey(t.count)}`));
+    },
+
+    // What the board's Changes tab shows: the task branch against the review base, and one file's patch.
+    async diff(store, [ref, file], opts) {
+        const diff = require('./lib/diff');
+        const id = store.resolve(need(ref, 'a task'));
+        const source = opts.uncommitted ? 'uncommitted' : 'committed';
+        if (file) {
+            const p = await diff.filePatch(store, id, { path: file, source, full: true });
+            if (opts.json) return json(p);
+            if (p.binary) return console.log(c.grey(`${p.path} is binary.`));
+            if (p.oldPath) console.log(c.grey(`renamed from ${p.oldPath}`));
+            for (const h of p.hunks) {
+                console.log(c.cyan(`@@ -${h.oldStart},${h.oldLines} +${h.newStart},${h.newLines} @@`) + (h.header ? ` ${h.header}` : ''));
+                for (const l of h.lines) console.log(l.t === '+' ? c.green(`+${l.s}`) : l.t === '-' ? c.red(`-${l.s}`) : ` ${l.s}`);
+            }
+            return;
+        }
+        const s = await diff.summary(store, id, { uncommitted: opts.uncommitted });
+        if (opts.json) return json(s);
+        if (s.reason) return console.log(s.reason);
+        const mark = { added: c.green('A'), modified: c.yellow('M'), deleted: c.red('D'), renamed: c.cyan('R'), copied: c.cyan('C') };
+        const line = f => `  ${mark[f.status] || 'M'} ${f.oldPath ? `${f.oldPath} → ` : ''}${f.path}  `
+            + (f.binary ? c.grey('binary') : `${c.green(`+${f.additions}`)} ${c.red(`-${f.deletions}`)}`)
+            + (f.large ? c.grey('  large') : '') + (f.untracked ? c.grey('  untracked') : '');
+        console.log(`${c.bold(s.branch)} ${c.grey('against')} ${s.base}: ${s.ahead} commit${s.ahead === 1 ? '' : 's'}, `
+            + `${s.files.length} file${s.files.length === 1 ? '' : 's'} ${c.green(`+${s.additions}`)} ${c.red(`-${s.deletions}`)}`
+            + (s.behind ? c.grey(`  (${s.base} is ${s.behind} ahead)`) : ''));
+        s.files.forEach(f => console.log(line(f)));
+        if (s.uncommitted) {
+            console.log(c.bold(`Uncommitted in ${s.worktree}`));
+            if (!s.uncommitted.files.length) console.log(c.grey('  nothing'));
+            s.uncommitted.files.forEach(f => console.log(line(f)));
+        } else if (s.worktree) {
+            console.log(c.grey(`--uncommitted adds the changes not yet committed in ${s.worktree}.`));
+        }
     },
 
     add(store, pos, opts) {

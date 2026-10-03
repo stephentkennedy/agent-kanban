@@ -77,6 +77,7 @@
         <div class="tabs" role="tablist">
             <button role="tab" data-tab="preview" aria-selected="true">Preview</button>
             <button role="tab" data-tab="edit" aria-selected="false">Edit</button>
+            <button role="tab" data-tab="changes" aria-selected="false" title="The task branch's changes, to review and comment on">Changes</button>
             <button role="tab" data-tab="agent" aria-selected="false">Agent <span id="d-agent-dot"></span></button>
             <span class="spacer"></span>
             <span id="d-progress" class="progress-label"></span>
@@ -104,6 +105,7 @@
             <div id="d-term" class="term-host"></div>
             <div id="d-agent-empty" class="term-empty"></div>
         </div>
+        <div id="d-changes" class="changes" hidden></div>
         <details id="d-activity-box" class="history activity" open>
             <summary>Activity</summary>
             <ol id="d-activity"></ol>
@@ -127,6 +129,7 @@
 
     <script src="markdown.js"></script>
     <script src="term.js"></script>
+    <script src="changes.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
