@@ -893,16 +893,42 @@
 
     // Live updates. Each event arrives as `kanban`; a batch that changed the board also sends `change`, and the
     // board and the open task are re-read. Session and message events update what shows agents.
+    // The browser reconnects a dropped stream by itself, but not always: Firefox gives up for good when the
+    // connection is aborted. So the page starts a new stream itself when the old one has closed, has not come back
+    // within a few seconds, or has been silent for longer than the server's ping interval. A new stream does not
+    // replay what the old one missed, so the board is re-read whenever a stream opens after the first.
     let pending = null, pendingBoard = null, pendingActivity = null;
+    let source = null, opened = false, retryTimer = null, retryDelay = 1000, heard = 0;
+    const SILENCE = 60000;
+    const live = (on, title) => { $('#live').classList.toggle('on', on); $('#live').title = title; };
     function connect() {
-        const source = new EventSource('/api/events');
-        source.onopen = () => { $('#live').classList.add('on'); $('#live').title = 'Live: following the board, its files and its agents'; };
-        source.onerror = () => { $('#live').classList.remove('on'); $('#live').title = 'Disconnected; retrying'; };
-        source.addEventListener('change', () => {
+        clearTimeout(retryTimer);
+        if (source) source.close();
+        const mine = source = new EventSource('/api/events');
+        heard = Date.now();
+        mine.onopen = () => {
+            heard = Date.now();
+            retryDelay = 1000;
+            live(true, 'Live: following the board, its files and its agents');
+            if (opened) loadBoard().then(refreshTask).catch(fail);
+            opened = true;
+        };
+        mine.onerror = () => {
+            live(false, 'Disconnected; retrying');
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+                if (source === mine && mine.readyState !== EventSource.OPEN) connect();
+            }, mine.readyState === EventSource.CLOSED ? retryDelay : retryDelay + 5000);
+            retryDelay = Math.min(retryDelay * 2, 30000);
+        };
+        mine.addEventListener('ping', () => { heard = Date.now(); });
+        mine.addEventListener('change', () => {
+            heard = Date.now();
             clearTimeout(pending);
             pending = setTimeout(() => { loadBoard().catch(fail); refreshTask(); }, 100);
         });
-        source.addEventListener('kanban', msg => {
+        mine.addEventListener('kanban', msg => {
+            heard = Date.now();
             let e;
             try { e = JSON.parse(msg.data); } catch { return; }
             if (e.type.startsWith('session.')) {
@@ -920,6 +946,11 @@
             }
         });
     }
+    setInterval(() => {
+        if (source && source.readyState === EventSource.OPEN && Date.now() - heard > SILENCE) connect();
+    }, 10000);
+    // A page restored from the back/forward cache has had its stream closed.
+    window.addEventListener('pageshow', e => { if (e.persisted) connect(); });
 
     api('GET', '/api/capabilities').then(caps => {
         state.caps = caps;
