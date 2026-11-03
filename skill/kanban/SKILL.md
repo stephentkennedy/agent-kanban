@@ -194,3 +194,7 @@ its changes as its own instead of `cli`, and `kanban claim <n>` marks the task a
 
 To experiment without touching the real board, point the tool at a scratch directory:
 `KANBAN_HOME=<scratch dir> node tools/kanban/kanban.js …`. It creates a fresh empty tracker there.
+
+A copy of the tracker run by its path uses its own folder, not a `KANBAN_HOME` that is another copy's
+folder (as in a session another board started); it says so on stderr. Use `--home <dir>` to name a
+board explicitly.

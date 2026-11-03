@@ -6,6 +6,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { Store, KanbanError, PRIORITIES, TYPES } = require('./lib/store');
 const { describe } = require('./lib/describe');
+const { resolveHome, clearSessionEnv } = require('./lib/home');
 
 const HELP = `kanban - feature tracker
 
@@ -76,7 +77,8 @@ Housekeeping
 
   Priorities: ${PRIORITIES.join(', ')}
   Types:      ${TYPES.join(', ')}
-  --home <dir> (or KANBAN_HOME) uses another tracker directory.
+  --home <dir> (or KANBAN_HOME) uses another tracker directory. A KANBAN_HOME that is another copy of
+  the tracker (from a session another board started) is ignored: a copy run by its path uses its own folder.
   Changes are recorded as made by "cli", or by the session in KANBAN_SESSION, or by KANBAN_ACTOR.`;
 
 const BOOLEAN = new Set(['json', 'all', 'edit', 'open', 'keep-file', 'top', 'help', 'missing', 'stage', 'quiet',
@@ -710,7 +712,12 @@ function main() {
     const name = pos.shift() || 'board';
     if (opts.help || name === 'help') return console.log(HELP);
     if (name === 'merge-driver') return mergeDriver(pos);
-    const home = opts.home || process.env.KANBAN_HOME || __dirname;
+    const { home, ignored, trustEnv } = resolveHome({ own: __dirname, flag: opts.home });
+    if (!trustEnv) clearSessionEnv();
+    if (ignored && !opts.quiet) {
+        console.error(c.yellow(`kanban: KANBAN_HOME is another tracker (${ignored}); using this copy's own, ${home}. `
+            + `Pass --home ${ignored} to work on that one.`));
+    }
     // Hooks run on every tool call of an agent, and the launcher runs for a session's whole life: neither
     // syncs the board first.
     if (name === 'hook') return require('./lib/hooks').run(pos[0], { home, session: opts.session });

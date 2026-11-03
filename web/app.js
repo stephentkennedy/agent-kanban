@@ -670,7 +670,8 @@
         $('#sessions-count').textContent = live.length || '';
         $('#attention').hidden = !needy.length;
         $('#attention').textContent = `${needy.length} need${needy.length === 1 ? 's' : ''} you`;
-        document.title = needy.length ? `(${needy.length}) Kanban` : 'Kanban';
+        const title = state.caps && state.caps.name ? `${state.caps.name} · Kanban` : 'Kanban';
+        document.title = needy.length ? `(${needy.length}) ${title}` : title;
         const order = (a, b) => (a.attention || 9) - (b.attention || 9) || (LIVE(b) - LIVE(a)) || b.id - a.id;
         $('#sessions-list').innerHTML = all.slice().sort(order).map(s => `
             <li data-id="${s.id}">
@@ -954,6 +955,8 @@
 
     api('GET', '/api/capabilities').then(caps => {
         state.caps = caps;
+        $('#board-name').textContent = caps.name || '';
+        $('.topbar h1').title = caps.home || '';
         const options = caps.profiles.map(p => `<option value="${esc(p.name)}"${p.name === caps.defaultProfile ? ' selected' : ''}>${esc(p.label)}</option>`).join('');
         $('#dock-profile').innerHTML = options;
         $('#d-agent-profile').innerHTML = options;

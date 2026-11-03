@@ -324,3 +324,10 @@ and two tasks sharing an id are renumbered. The tool tells you when it does eith
 
 `KANBAN_HOME` (or `--home <dir>`) points the tool at a different tracker directory, which is useful
 for trying things out without touching the real board.
+
+Every session a board starts has `KANBAN_HOME`, `KANBAN_SESSION` and `KANBAN_ACTOR` set for that board.
+Another copy of the tracker run by its path from such a shell (say, a second project's
+`tools/kanban/kanban.js`) ignores them when `KANBAN_HOME` is another copy's own folder: it uses its
+own folder and says on stderr that `KANBAN_HOME` was ignored. Pass `--home` to work on the other board
+on purpose. A `KANBAN_HOME` that holds no tracker code, such as a scratch folder, is still honoured.
+`kanban serve` prints the tracker folder it serves, and the board shows its repository's name.
