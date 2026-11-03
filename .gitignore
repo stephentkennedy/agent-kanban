@@ -4,3 +4,7 @@ kanban.db
 kanban.db-journal
 .kanban.jsonl.*.tmp
 tasks/.*.tmp
+kanban.db-wal
+kanban.db-shm
+# Agent sessions' generated prompts and settings
+.kanban/
