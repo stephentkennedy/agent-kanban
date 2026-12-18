@@ -168,9 +168,16 @@ npm install                    # in this folder: terminals in the browser (ws, n
 node kanban.js serve --open
 ```
 
-- **The orchestrator** runs in the dock under the board (Ctrl+` shows or hides it). It is an agent with
+- **The orchestrator** runs in a tray beside the board (Ctrl+` shows or hides it). It is an agent with
   the whole board in view. It starts agents on tasks (`kanban session spawn <n>`), answers them, and asks
   you when something is yours to decide. It works in the main checkout.
+- **Trays.** The orchestrator tray sits on the left or right (⇄ swaps it); drag its inner edge to resize
+  it, or collapse it to a rail that still shows its state. An open task's drawer sits beside it, so both
+  stay in view; on a narrow window they lie over the board instead. On the Agent tab the task's details
+  fold into a one-line header (⌄ shows them), so the terminal gets the height. ⧉ pops either tray out into
+  a window of its own (`/?pane=orchestrator`, `/?pane=task&task=<n>`) while the board shows where it went;
+  ⇲, in that window or on the board, docks it again, as does closing the window. Sizes, side and what is
+  popped out are remembered in the browser.
 - **Task agents** start from a task's **Agent** tab, or from the orchestrator. Each gets a git worktree
   of its own, beside the repository (`../<repo>-worktrees/<n>-<slug>`), on a branch of its own
   (`kanban/<n>-<slug>`). The tracker's `tasks/` and `kanban.jsonl` are left out of the worktree (sparse
