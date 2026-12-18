@@ -8,6 +8,7 @@
     'use strict';
 
     const esc = s => window.markdown.esc(s);
+    const keys = window.KanbanShortcuts;
     const PAGE = 60;          // messages per request
     const NEAR_BOTTOM = 48;   // px from the bottom that still counts as following
     const NEAR_TOP = 300;     // px from the top that loads earlier messages
@@ -118,7 +119,7 @@
             this.pill.addEventListener('click', () => this.toBottom());
             this.form.addEventListener('submit', e => { e.preventDefault(); this.send(); });
             this.input.addEventListener('keydown', e => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); }
+                if (keys.is(e, 'chat-send')) { e.preventDefault(); this.send(); }
             });
             this.input.addEventListener('input', () => this.fitInput());
             this.waitingEl.addEventListener('click', e => { if (e.target.closest('[data-a=terminal]') && this.onTerminal) this.onTerminal(); });
@@ -432,7 +433,7 @@
             this.input.disabled = !live;
             this.form.querySelector('button').disabled = !live;
             this.input.placeholder = live ? `Message ${s.name}…` : 'The session has ended: resume it to talk to it.';
-            this.input.title = live ? 'Enter sends; Shift+Enter starts a new line' : '';
+            this.input.title = live ? `${keys.label('chat-send')} sends; ${keys.label('chat-newline')} starts a new line` : '';
         }
 
         async send() {

@@ -6,6 +6,7 @@
     'use strict';
 
     const esc = window.markdown.esc;
+    const keys = window.KanbanShortcuts;
     const STATUS = { added: 'A', modified: 'M', deleted: 'D', renamed: 'R', copied: 'C' };
 
     function remember(key, value) {
@@ -384,7 +385,7 @@
                 </div>
                 ${quote || c.outdated ? `<pre class="quote">${esc(c.quote)}</pre>` : ''}
                 ${editing ? `<form class="cmt-edit" data-a="save-edit"><textarea rows="3" aria-label="Comment">${esc(c.body)}</textarea>
-                    <div class="cmt-actions"><span class="hint">Ctrl+Enter saves</span><button type="button" data-a="cancel-edit">Cancel</button><button class="primary">Save</button></div></form>`
+                    <div class="cmt-actions"><span class="hint">${keys.label('comment-submit')} saves</span><button type="button" data-a="cancel-edit">Cancel</button><button class="primary">Save</button></div></form>`
                     : `<div class="cmt-body">${esc(c.body)}</div>`}
             </div>`;
         }
@@ -394,7 +395,7 @@
             return `<form class="cmt-form" data-a="comment">
                 <div class="hint">Comment on ${d.side === 'old' ? 'old ' : ''}${range}. Shift-click another line for a range.</div>
                 <textarea rows="3" placeholder="What should the agent change?" aria-label="Comment"></textarea>
-                <div class="cmt-actions"><span class="hint">Ctrl+Enter adds it</span><button type="button" data-a="cancel">Cancel</button>
+                <div class="cmt-actions"><span class="hint">${keys.label('comment-submit')} adds it</span><button type="button" data-a="cancel">Cancel</button>
                     <button class="primary">Add to review</button></div>
             </form>`;
         }
@@ -574,10 +575,10 @@
         }
 
         onKey(e) {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('.cmt-form textarea, .cmt-edit textarea')) {
+            if (keys.is(e, 'comment-submit') && e.target.matches('.cmt-form textarea, .cmt-edit textarea')) {
                 e.preventDefault();
                 e.target.form.requestSubmit();
-            } else if (e.key === 'Escape' && e.target.matches('.cmt-form textarea') && !e.target.value.trim()) {
+            } else if (keys.is(e, 'comment-cancel') && e.target.matches('.cmt-form textarea') && !e.target.value.trim()) {
                 e.stopPropagation();
                 const key = e.target.closest('.file[data-key]').dataset.key;
                 this.draft = null;

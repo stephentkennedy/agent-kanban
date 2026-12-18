@@ -3,6 +3,7 @@
 
     const $ = sel => document.querySelector(sel);
     const esc = markdown.esc;
+    const keys = window.KanbanShortcuts;
 
     const state = {
         board: null,
@@ -220,7 +221,7 @@
             }
             openTask(t.id);
         });
-        el.addEventListener('keydown', e => { if (e.key === 'Enter') openTask(t.id); });
+        el.addEventListener('keydown', e => { if (keys.is(e, 'open-card')) openTask(t.id); });
         el.addEventListener('dragstart', e => {
             state.dragId = t.id;
             e.dataTransfer.setData('text/plain', String(t.id));
@@ -320,8 +321,8 @@
         input.focus();
         const done = () => renderBoard();
         input.addEventListener('keydown', async e => {
-            if (e.key === 'Escape') return done();
-            if (e.key !== 'Enter' || !input.value.trim()) return;
+            if (keys.is(e, 'quick-add-cancel')) return done();
+            if (!keys.is(e, 'quick-add') || !input.value.trim()) return;
             const title = input.value.trim();
             input.value = '';
             try {
@@ -939,8 +940,8 @@
 
     $('#d-close').addEventListener('click', closeDrawer);
     $('#d-title').addEventListener('keydown', e => {
-        if (e.key === 'Enter') e.target.blur();
-        if (e.key === 'Escape') { e.target.value = state.task.title; e.target.blur(); }
+        if (keys.is(e, 'title-save')) e.target.blur();
+        if (keys.is(e, 'title-revert')) { e.target.value = state.task.title; e.target.blur(); }
     });
     $('#d-title').addEventListener('blur', e => {
         const title = e.target.value.trim();
@@ -1005,27 +1006,36 @@
         }
     });
 
+    // The board's keys, as web/shortcuts.js lists them (and the ? dialog shows them).
     document.addEventListener('keydown', e => {
-        if (e.ctrlKey && e.key === '`') {
+        if (keys.isOpen()) return; // the shortcuts dialog is modal
+        if (keys.is(e, 'tray')) {
             e.preventDefault();
             return toggleDock();
         }
         if (e.target.closest('.xterm')) return; // a terminal gets every key, Escape included
-        const typing = e.target.matches('input, textarea, select');
-        if ((e.ctrlKey || e.metaKey) && e.key === 's' && state.task && state.tab === 'edit') {
+        const typing = e.target.matches('input, textarea, select') || e.target.isContentEditable;
+        if (keys.is(e, 'save') && state.task && state.tab === 'edit') {
             e.preventDefault();
             save();
+        } else if (keys.is(e, 'help') && !typing) {
+            e.preventDefault();
+            keys.open();
         } else if (POP) {
             // A pop-out has no board: no closing the drawer, no search or new task.
-        } else if (e.key === 'Escape' && !typing && state.task) {
+        } else if (keys.is(e, 'close-drawer') && !typing && state.task) {
             closeDrawer();
-        } else if (e.key === 'Escape' && e.target.id === 'd-body') {
+        } else if (keys.is(e, 'leave-editor') && e.target.id === 'd-body') {
             e.target.blur();
-        } else if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
-            if (e.key === 'n') { e.preventDefault(); $('#new-task').click(); }
+        } else if (keys.is(e, 'search') && !typing) {
+            e.preventDefault();
+            $('#search').focus();
+        } else if (keys.is(e, 'new-task') && !typing) {
+            e.preventDefault();
+            $('#new-task').click();
         }
     });
+    $('#keys-btn').addEventListener('click', () => keys.open());
 
     window.addEventListener('beforeunload', e => { if (state.dirty) e.preventDefault(); });
 
