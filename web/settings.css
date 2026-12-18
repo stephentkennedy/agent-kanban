@@ -1,0 +1,87 @@
+/* The Settings view. It also has the class "flow", so it scrolls and pads like the Flow and Usage views. */
+
+#settings-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+#settings[hidden] { display: none; }
+body.settings-on .topbar .filters { visibility: hidden; }
+@media (max-width: 900px) { #settings-btn span { display: none; } }
+
+.settings-body { max-width: 72rem; }
+.settings-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem 1rem; min-width: 0;
+}
+.settings-card h2, .settings-card h3 { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.4rem; }
+.settings-card h2 { font-size: 1rem; }
+.settings-card h3 { font-size: 0.9rem; margin-top: 1.1rem; }
+.settings-card > .hint { display: block; margin: 0 0 0.75rem; max-width: 60rem; }
+.settings-card code { font-family: var(--mono); font-size: 0.85em; }
+.settings-card .banner { margin-bottom: 0.75rem; }
+
+/* Whether a setting is the board's or this browser's. */
+.scope {
+    font-size: 0.7rem; font-weight: 600; border-radius: 999px; padding: 0.05rem 0.55rem; border: 1px solid; white-space: nowrap;
+    text-transform: none; letter-spacing: 0;
+}
+.scope.shared { color: var(--s-busy); border-color: color-mix(in srgb, var(--s-busy) 60%, transparent); background: color-mix(in srgb, var(--s-busy) 10%, transparent); }
+.scope.local { color: var(--muted); border-color: var(--border); }
+
+.settings-card .scroll { overflow-x: auto; }
+.settings-table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.settings-table th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); padding: 0.3rem 0.4rem; white-space: nowrap; }
+.settings-table td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.4rem; vertical-align: middle; }
+.settings-table .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.settings-table td.n.over { color: var(--danger); font-weight: 600; }
+.settings-table input, .settings-table select { width: 100%; min-width: 6rem; padding: 0.25rem 0.4rem; }
+.settings-table input.key { font-family: var(--mono); font-size: 0.82rem; min-width: 7rem; }
+.settings-table input.wip { min-width: 4.5rem; width: 5.5rem; }
+.settings-table tfoot td { border-bottom: none; padding-top: 0.6rem; }
+.settings-table .add-row button { white-space: nowrap; }
+
+.columns-table td.order { white-space: nowrap; width: 1%; }
+.columns-table td.order button.icon { font-size: 0.95rem; padding: 0.1rem 0.3rem; }
+.columns-table td.order button.icon:disabled { opacity: 0.3; cursor: default; }
+.columns-table .grip { cursor: grab; color: var(--muted); padding: 0 0.3rem; user-select: none; letter-spacing: -0.15em; }
+.columns-table tr.dragging { opacity: 0.45; }
+.columns-table tr.drop-before td { box-shadow: inset 0 2px 0 var(--accent); }
+.columns-table tr.drop-after td { box-shadow: inset 0 -2px 0 var(--accent); }
+.columns-table tr.removing td { background: color-mix(in srgb, var(--danger) 8%, transparent); border-bottom: none; }
+.columns-table tr.remove-row td { background: color-mix(in srgb, var(--danger) 8%, transparent); padding-bottom: 0.6rem; }
+.columns-table tr.remove-row select { width: auto; margin: 0 0.4rem; }
+.columns-table tr.remove-row button { margin-left: 0.4rem; }
+
+.choices { display: flex; flex-direction: column; gap: 0.5rem; }
+.choices label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.88rem; max-width: 60rem; }
+.choices input { margin-top: 0.2rem; }
+
+/* kanban.config.json */
+.settings-card .field { display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(12rem, 24rem) 1fr; gap: 0.25rem 1rem; align-items: center; padding: 0.4rem 0; }
+.settings-card .field label { font-weight: 500; }
+.settings-card .field input, .settings-card .field select { width: 100%; }
+.settings-card .field input { font-family: var(--mono); font-size: 0.85rem; }
+.settings-card .field.ro { grid-template-columns: minmax(10rem, 15rem) 1fr; font-size: 0.85rem; }
+@media (max-width: 900px) { .settings-card .field { grid-template-columns: 1fr; } }
+.file-box { margin-top: 0.75rem; }
+.file-box summary { cursor: pointer; font-weight: 500; }
+.file-box pre {
+    background: var(--term-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem; overflow: auto; max-height: 28rem;
+    font-family: var(--mono); font-size: 0.8rem; margin: 0.4rem 0 0;
+}
+.file-box .prices { font-size: 0.8rem; }
+.settings-card code.copy { cursor: copy; }
+
+/* This browser */
+.pref { display: flex; align-items: center; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.pref > div { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.pref > div .hint { max-width: 48rem; }
+.pref input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+.pick { display: inline-flex; flex: none; }
+.pick label { cursor: pointer; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: inline-block; padding: 0.2rem 0.7rem; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); }
+.pick label + label span { border-left: none; }
+.pick label:first-child span { border-radius: 6px 0 0 6px; }
+.pick label:last-child span { border-radius: 0 6px 6px 0; }
+.pick input:checked + span { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pick input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* A full column on a board that blocks at WIP limits. */
+.column-head .count.full:not(.over) { color: var(--accent); font-weight: 600; }

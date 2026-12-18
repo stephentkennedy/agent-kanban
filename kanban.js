@@ -32,12 +32,14 @@ Board
 
 Tasks
   kanban add <title> [--status <col>] [--priority <p>] [--type <type>] [--tags a,b]
-                     [--body <markdown>] [--edit]
+                     [--body <markdown>] [--edit] [--force]
   kanban edit <task>                 Open the file in $VISUAL / $EDITOR
   kanban path <task>                 Print the file's path
-  kanban move <task> <col> [--top | --at <n>]
-  kanban start <task>                Move from a queue column to the first active one
-  kanban done <task>                 Move to the first done column
+  kanban move <task> <col> [--top | --at <n>] [--force]
+  kanban start <task> [--force]      Move from a queue column to the first active one
+  kanban done <task> [--force]       Move to the first done column
+      When the board blocks at WIP limits (kanban wip block), a move or a new task into a full
+      column is refused; --force does it anyway.
   kanban set <task> [--title <t>] [--priority <p>] [--type <type>]
                     [--tags a,b] [--tag +a,-b]
   kanban archive <task> / unarchive <task>
@@ -49,6 +51,8 @@ Columns
   kanban column set <key> [--label <l>] [--kind <k>] [--wip <n|0>] [--rename <key>] [--position <n>]
                           [--sort manual|attention]
   kanban column rm <key> [--to <col>]
+  kanban wip [warn|block]            What a WIP limit does, for the whole board: warn (the default)
+                                     shows a full column; block also refuses moves into one
 
 Agents
   kanban whoami [--json]             Who this command acts as, and its session, task and worktree
@@ -59,10 +63,18 @@ Agents
   kanban subscribe <task|board> [--types a.,b]  / unsubscribe <task|board> / subscriptions
   kanban events [--task <t>] [--after <id>] [--follow] [--json]   Everything that happened
   kanban profiles [--json]           The terminal tools sessions can run (kanban.config.json)
+  kanban config [--json]             kanban.config.json: its path and the settings in effect
+  kanban config get <key> [--json]   One setting, by its dotted key: defaultProfile, review.base,
+                                     worktrees.setup, usage.currency, ...
+  kanban config set <key> <value>    Change it in kanban.config.json (a JSON value, or else text),
+                                     keeping the rest of the file as it is
+  kanban config unset <key>          Remove it from the file: back to its default
 
 Sessions (each runs in tmux; a task session gets its own git worktree and branch)
   kanban session list [--all] [--attention] [--json]
   kanban session spawn <task> [--profile <p>] [--force]
+                                     --force: even if the task has a live session, or its agent could
+                                     not start it because the board blocks at a full WIP limit
   kanban session spawn --orchestrator [--profile <p>]
   kanban session attach <s> [--ro]   Open it in this terminal (detach: close the terminal)
   kanban session log <s> [--since <seq>] [--last <n>] [--all] [--follow] [--json]
@@ -340,7 +352,7 @@ const commands = {
             console.error(c.yellow(`${same.map(t => `#${t.id} [${t.status}]`).join(', ')} already has this title; adding anyway.`));
         }
         const id = store.add(title, {
-            status: opts.status, priority: opts.priority, type: opts.type, tags: opts.tags, body: opts.body,
+            status: opts.status, priority: opts.priority, type: opts.type, tags: opts.tags, body: opts.body, force: opts.force,
         });
         const t = store.get(id, { body: false });
         console.log(`Added ${taskLine(t)}\n  ${c.grey(t.path)}`);
@@ -365,13 +377,13 @@ const commands = {
         need(ref, 'a task');
         need(status, 'a column');
         const index = opts.top ? 0 : opts.at !== undefined ? Number(opts.at) - 1 : undefined;
-        const id = store.move(ref, status, index);
+        const id = store.move(ref, status, index, { force: opts.force });
         report(store, id, status);
     },
 
     // Starts work on a task that hasn't begun. One already under way or finished stays where it is: moving
     // it back is a decision (rework), made with `move`, not a side effect of saying "start".
-    start(store, [ref]) {
+    start(store, [ref], opts) {
         const status = firstOfKind(store, 'active');
         const t = store.get(need(ref, 'a task'), { body: false });
         const col = store.column(t.status);
@@ -382,14 +394,14 @@ const commands = {
         if (col.kind !== 'queue') {
             console.log(`#${t.id} is already in ${col.label}; left it there. To move it back: kanban move ${t.id} ${status}`);
         } else {
-            report(store, store.move(t.id, status), status);
+            report(store, store.move(t.id, status, undefined, { force: opts.force }), status);
         }
         claimIfAgent(store, t.id);
     },
 
-    done(store, [ref]) {
+    done(store, [ref], opts) {
         const status = firstOfKind(store, 'done');
-        report(store, store.move(need(ref, 'a task'), status), status);
+        report(store, store.move(need(ref, 'a task'), status, undefined, { force: opts.force }), status);
     },
 
     set(store, [ref], opts) {
@@ -443,6 +455,51 @@ const commands = {
             throw new KanbanError(`Unknown column action "${action}"; it is add, set or rm.`);
         }
         commands.columns(store, [], {});
+    },
+
+    wip(store, [mode]) {
+        if (mode !== undefined) store.setWipMode(mode);
+        const now = store.wipMode();
+        console.log(now === 'block'
+            ? 'block: a move or a new task into a column at its WIP limit is refused, unless forced (--force).'
+            : 'warn: a column over its WIP limit is shown as over; nothing is refused. `kanban wip block` refuses such moves.');
+    },
+
+    config(store, [action, key, ...rest], opts) {
+        const config = require('./lib/config');
+        if (action === undefined) {
+            const { file, text } = config.readOwn(store.home);
+            const cfg = config.load(store.home);
+            if (opts.json) return json({ file, exists: text !== null, settings: cfg });
+            console.log(text === null ? c.grey(`${file} does not exist: every setting is at its default.`) : c.grey(file));
+            const flat = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) =>
+                v && typeof v === 'object' && !Array.isArray(v) && k !== 'prices' && prefix !== 'profiles.' ? flat(v, `${prefix}${k}.`) : [[prefix + k, v]]);
+            for (const [k, v] of flat({ ...cfg, profiles: undefined })) {
+                if (v === undefined) continue;
+                console.log(`${k.padEnd(28)} ${k === 'usage.prices' ? c.grey(`${Object.keys(v).length} models (kanban config get usage.prices)`) : JSON.stringify(v)}`);
+            }
+            console.log(`${'profiles'.padEnd(28)} ${Object.keys(cfg.profiles).join(', ')} ${c.grey('(kanban profiles)')}`);
+            return;
+        }
+        if (action === 'get') {
+            const v = config.getKey(config.load(store.home), need(key, 'a key'));
+            if (v === undefined) throw new KanbanError(`There is no setting "${key}". \`kanban config\` lists them.`, 404);
+            return console.log(opts.json || typeof v !== 'string' ? JSON.stringify(v, null, 2) : v);
+        }
+        if (action === 'set' || action === 'unset') {
+            need(key, 'a key');
+            let value;
+            if (action === 'set') {
+                const raw = need(rest.length ? rest.join(' ') : undefined, 'a value');
+                try { value = JSON.parse(raw); } catch { value = raw; }
+            }
+            const changed = config.setKey(store.home, key, value);
+            if (changed !== null) store.emit('board.config_changed', null, action === 'set' ? { key, value } : { key, unset: true });
+            const now = config.getKey(config.load(store.home), key);
+            return console.log(`${changed === null ? 'Unchanged' : 'Saved'}: ${key} = ${now === undefined ? '(not set)' : JSON.stringify(now)}`
+                + c.grey(`  (${config.file(store.home)})`));
+        }
+        throw new KanbanError(`Unknown config action "${action}"; it is get, set or unset.`);
     },
 
     sync(store, pos, opts, syncReport) {
@@ -645,7 +702,7 @@ const commands = {
             case 'spawn':
             case 'start': {
                 const s = sessions.spawnSession(store, {
-                    role: opts.orchestrator ? 'orchestrator' : 'task', task: ref, profile: opts.profile, force: opts.force,
+                    role: opts.orchestrator ? 'orchestrator' : 'task', task: ref, profile: opts.profile, force: opts.force, forceWip: opts.force,
                 });
                 show(s);
                 if (s.worktree) console.log(c.grey(`  worktree ${s.worktree} on ${s.branch}`));
