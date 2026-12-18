@@ -113,8 +113,23 @@ kanban column set blocked --rename waiting --position 2
 kanban column rm waiting --to todo       # moves its tasks out first
 ```
 
-A work-in-progress limit is advisory. Going over it turns the column's count red on the board and
-prints a warning in the CLI.
+What a work-in-progress limit does is set for the whole board, and kept in `kanban.jsonl` (so it is
+shared and committed):
+
+- **warn** (the default): going over a limit turns the column's count red on the board and prints a
+  warning in the CLI. Nothing is refused.
+- **block**: a move or a new task into a column at its limit is refused, by the board, `kanban move`,
+  `start`, `done` and `add`, and by `kanban session spawn` for a task its agent could not then start. The
+  board asks whether to put it there anyway; the CLI takes `--force` (and a forced `session spawn` moves
+  the task into the column itself). An agent is told to ask rather than force, and the refusal reaches the
+  orchestrator as a `task.wip_blocked` event. Removing a column moves its tasks to the column you choose
+  whatever its limit.
+
+```sh
+kanban wip                               # says which
+kanban wip block                         # or warn
+kanban start 7 --force                   # past a full In progress
+```
 
 ## The browser board
 
@@ -133,6 +148,39 @@ prints a warning in the CLI.
 - The column header's ⇡ switches a column between your own order and **attention first**, which floats
   tasks whose agent needs you to the top: blocked on a question first, then finished, then crashed.
   In progress and Review start in attention order.
+
+### Settings
+
+**⚙ Settings** in the top bar (or `#settings`) swaps the board for its settings. Each section says whether
+it is **shared** (the board's, saved in the tracker and committed) or kept in **this browser only**, and
+every change is saved as it is made.
+
+- **Columns** (shared, `kanban.jsonl`): label, key, kind, WIP limit (blank for none), sort, and order (drag
+  the grip, or ↑ ↓); add a column after another; remove one, choosing where its tasks go. These go through
+  the same store methods as `kanban column add|set|rm`, so the rules and the error messages are the same.
+  A new key renames the status everywhere (the board asks first). Below them, whether a full column only
+  warns or blocks (see [Columns](#columns)).
+- **Sessions** (shared, `kanban.config.json`): the default profile, the review base branch and the worktree
+  setup command; blank means the default. Saving changes only that setting's text in the file, so other keys,
+  their order, the indentation and compact arrays stay as they were. A file that is not valid JSON is shown
+  with its error and never written over. The rest of the file, and the usage prices, are shown read-only;
+  profiles' commands are only ever changed in the file.
+- **Preferences** (this browser, localStorage): Chat or Terminal first, for sessions with a transcript and
+  those without; which side the orchestrator tray is on, and whether it starts collapsed; the compact task
+  header on the Agent tab; desktop notifications; the theme (system, light or dark); and **Reset layout**,
+  which forgets the tray and drawer widths and brings back popped-out panes. A change applies at once, in
+  popped-out windows too. These are the keys the panes themselves remember (`kanban.dock-side`,
+  `kanban.view.transcript`, ...), so using the panes changes them as before.
+
+The same settings from a terminal:
+
+```sh
+kanban config                            # the file's path and every setting in effect
+kanban config get review.base
+kanban config set review.base develop    # a JSON value, or else text
+kanban config set worktrees.setup "npm ci"
+kanban config unset worktrees.setup      # back to the default
+```
 
 ### Flow
 
@@ -429,8 +477,10 @@ the profile's `args` to be asked less.
 
 The board's server listens on 127.0.0.1 only, refuses requests whose Host header is not local (DNS
 rebinding), refuses writes and terminal connections from other origins, and accepts only JSON bodies. A
-request names a profile; the command it runs comes from `kanban.config.json`. Anyone who can reach the
-port can still drive the board and its terminals, as anyone at the machine could.
+request names a profile; the command it runs comes from `kanban.config.json`. The Settings view can change
+only `defaultProfile`, `review.base` and `worktrees.setup` there (the last is a command, run in new
+worktrees). Anyone who can reach the port can still drive the board and its terminals, as anyone at the
+machine could.
 
 ## In git
 

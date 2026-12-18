@@ -45,8 +45,10 @@ of the start of the file name to be unambiguous (`kanban show dark`).
 
 Columns (`kanban columns`): `backlog` and `todo` are kind **queue** (not started), `doing` (In
 progress) and `review` are kind **active** (under way), `done` is kind **done**. A WIP limit (In
-progress has 3) is **advisory**: going over prints a warning and turns the count red, nothing is
-blocked. Mention it to the user if you trip it, but don't refuse to start work because of it.
+progress has 3) is **advisory** by default: going over prints a warning and turns the count red. A board
+can be set to **block** (`kanban wip` says which): then `kanban start`/`move` into a full column is
+refused. Don't force it (`--force`) on your own: post on the task that it is blocked and why, and let the
+user or the orchestrator decide.
 
 Prefer `--json` whenever you are going to parse output; the plain output has colour and alignment.
 

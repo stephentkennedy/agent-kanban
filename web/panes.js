@@ -125,6 +125,7 @@
         task,                   // the task a task pop-out shows
         supported: !!channel,
         isPopped: key => popped.has(key),
+        poppedKeys: () => [...popped.keys()],
 
         // Opens a pane in its own window; false when the browser blocked the window.
         popOut(key, url, { width = 960, height = 820 } = {}) {

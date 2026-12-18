@@ -43,9 +43,27 @@
         if (!res.ok) {
             const err = new Error((data && data.error) || res.statusText);
             err.status = res.status;
+            err.data = data;
             throw err;
         }
         return data;
+    }
+
+    // A write the board refused because a column is at its WIP limit (the board blocks at limits): ask, and if the
+    // user says so, send it again forced. call(force) makes the request.
+    async function wipForced(call, question = 'Put it there anyway?') {
+        try {
+            return await call(false);
+        } catch (e) {
+            const d = e.data;
+            if (!d || d.code !== 'wip') throw e;
+            if (!confirm(`${d.label} is full: ${d.count} of its WIP limit of ${d.limit}, and this board blocks moves past a limit.\n\n${question}`)) {
+                const no = new Error(`Left as it was: ${d.label} is at its WIP limit.`);
+                no.cancelled = true;
+                throw no;
+            }
+            return call(true);
+        }
     }
 
     let toastTimer;
@@ -60,7 +78,7 @@
         toastTimer = setTimeout(() => { el.hidden = true; }, Math.max(base, message.length * 60));
     }
 
-    const fail = e => toast(e.message, true);
+    const fail = e => toast(e.message, !e.cancelled);
 
     /* ---------- board ---------- */
 
@@ -94,6 +112,7 @@
         columns.forEach((col, i) => {
             const mine = ordered(col, tasks.filter(t => t.status === col.key && visible(t)));
             const over = col.wip_limit && col.count > col.wip_limit;
+            const full = col.wip_limit && col.count >= col.wip_limit && state.board.wip === 'block';
             const attention = col.sort === 'attention';
             const el = document.createElement('section');
             el.className = `column ${col.kind}`;
@@ -101,7 +120,7 @@
             el.innerHTML = `
                 <div class="column-head">
                     <h2>${esc(col.label)}</h2>
-                    <span class="count${over ? ' over' : ''}" title="${col.wip_limit ? `Work-in-progress limit ${col.wip_limit}` : ''}">${col.count}${col.wip_limit ? ' / ' + col.wip_limit : ''}</span>
+                    <span class="count${over ? ' over' : ''}${full ? ' full' : ''}" title="${col.wip_limit ? `Work-in-progress limit ${col.wip_limit}${state.board.wip === 'block' ? '. This board refuses moves past it unless you confirm.' : ''}` : ''}">${col.count}${col.wip_limit ? ' / ' + col.wip_limit : ''}</span>
                     <span class="kind">${esc(col.key)}</span>
                     <button type="button" class="sort-toggle${attention ? ' on' : ''}" aria-pressed="${attention}"
                         title="${attention ? 'Agents that need you are at the top. Click for your own order.' : 'Click to float agents that need you to the top.'}">⇡</button>
@@ -286,7 +305,7 @@
         }
         renderBoard();
 
-        api('POST', `/api/tasks/${id}/move`, { status, index })
+        wipForced(force => api('POST', `/api/tasks/${id}/move`, { status, index, force }))
             .then(() => {
                 if (state.task && state.task.id === id) refreshTask();
                 return loadBoard();
@@ -306,7 +325,7 @@
             const title = input.value.trim();
             input.value = '';
             try {
-                const t = await api('POST', '/api/tasks', { title, status });
+                const t = await wipForced(force => api('POST', '/api/tasks', { title, status, force }), 'Add the task there anyway?');
                 await loadBoard();
                 const again = document.querySelector(`.column[data-status="${CSS.escape(status)}"]`);
                 if (again) quickAdd(again, status);
@@ -591,7 +610,8 @@
 
     async function startSession(body) {
         try {
-            const s = await api('POST', '/api/sessions', body);
+            const s = await wipForced(forceWip => api('POST', '/api/sessions', { ...body, forceWip }),
+                'Its agent could not start it. Start the agent and move the task there anyway?');
             toast(`Started ${s.name}`);
             await loadBoard();
             return s;
@@ -933,8 +953,10 @@
         patch({ title });
     });
     $('#d-status').addEventListener('change', e => {
-        api('POST', `/api/tasks/${state.task.id}/move`, { status: e.target.value })
-            .then(() => Promise.all([loadBoard(), refreshTask()])).catch(fail);
+        const id = state.task.id;
+        wipForced(force => api('POST', `/api/tasks/${id}/move`, { status: e.target.value, force }))
+            .then(() => Promise.all([loadBoard(), refreshTask()]))
+            .catch(err => { fail(err); refreshTask(); });
     });
     $('#d-priority').addEventListener('change', e => patch({ priority: e.target.value }));
     $('#d-type').addEventListener('change', e => patch({ type: e.target.value }));
@@ -1081,6 +1103,36 @@
         $('#dock').classList.add('collapsed');
         $('#dock-toggle').setAttribute('aria-expanded', 'false');
     }
+
+    // A preference changed, in the Settings view or in another window of the board (web/prefs.js): apply it now.
+    // key is the localStorage key without "kanban.", or 'layout' for a reset.
+    function applyPrefs(key) {
+        if (key === 'popped' || key === 'view' || key === 'theme') return; // panes.js, the views and prefs.js see to these
+        if (!$('#dock')) return; // a pop-out that has gone back into the board: only its note is left
+        for (const [el, prop] of [['#dock', '--dock-w'], ['#drawer', '--drawer-w'], ['#drawer', '--drawer-w-wide']]) {
+            const v = store(prop.slice(2));
+            if (v) $(el).style.setProperty(prop, v);
+            else $(el).style.removeProperty(prop);
+        }
+        const left = store('dock-side') === 'left';
+        if (left !== $('.workspace').classList.contains('side-left')) setDockSide(left ? 'left' : 'right');
+        const collapsed = !!store('dock-collapsed');
+        if (!POP && !panes.isPopped('orchestrator') && collapsed !== $('#dock').classList.contains('collapsed')) {
+            $('#dock').classList.toggle('collapsed', collapsed);
+            $('#dock-toggle').setAttribute('aria-expanded', String(!collapsed));
+        }
+        const details = store('drawer-details') === '1';
+        if (details !== !!state.details) {
+            state.details = details;
+            if (state.task) setTab(state.tab);
+        }
+        $('#notify').checked = store('notify') === '1' && !!window.Notification && Notification.permission === 'granted';
+        renderDock();
+        renderAgent();
+        if (state.dockTerm) state.dockTerm.refit();
+        if (state.taskTerm) state.taskTerm.refit();
+    }
+    window.KanbanPrefs.onChange(applyPrefs);
     if (POP) {
         $('#dock-dock').hidden = POP !== 'orchestrator';
         $('#d-dock').hidden = POP === 'orchestrator';
@@ -1168,6 +1220,7 @@
             heard = Date.now();
             let e;
             try { e = JSON.parse(msg.data); } catch { return; }
+            if (e.type === 'board.config_changed') loadCaps();
             if (e.type.startsWith('session.')) {
                 clearTimeout(pendingBoard);
                 pendingBoard = setTimeout(() => { loadBoard().then(refreshTask).catch(fail); }, 150);
@@ -1189,7 +1242,8 @@
     // A page restored from the back/forward cache has had its stream closed.
     window.addEventListener('pageshow', e => { if (e.persisted) connect(); });
 
-    api('GET', '/api/capabilities').then(caps => {
+    // What the server can run, and the profiles to offer (the default one first); again when kanban.config.json changes.
+    const loadCaps = () => api('GET', '/api/capabilities').then(caps => {
         state.caps = caps;
         $('#board-name').textContent = caps.name || '';
         $('.topbar h1').title = caps.home || '';
@@ -1199,7 +1253,8 @@
         renderSessions();
         renderAgent();
     }).catch(fail);
-    window.kanbanApp = { openTask };
+    loadCaps();
+    window.kanbanApp = { openTask, applyPrefs };
     loadBoard().then(() => {
         if (POP === 'orchestrator') return;
         const [, id, tab] = location.hash.match(/^#(\d+)(?:\/(changes|agent))?$/) || [];
