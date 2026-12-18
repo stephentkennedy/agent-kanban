@@ -80,12 +80,18 @@ test('a Claude Code transcript reads as prompts, answers, tool calls and markers
     assert.strictEqual(prompt.text, 'Fix the failing test in lib/a.js');
     assert.strictEqual(prompt.at, all[0].at);
     assert.strictEqual(answer.text, 'Looking at the test first.');
-    assert.deepStrictEqual(bash.tool, { id: 'toolu_1', name: 'Bash', input: 'npm test --verbose', result: '1 failing\n  a.test.js:3', error: false, pending: false });
+    assert.deepStrictEqual(bash.tool, {
+        id: 'toolu_1', name: 'Bash', input: 'npm test --verbose', result: '1 failing\n  a.test.js:3', error: false, pending: false,
+        detail: { input: '{\n  "command": "npm test\\n  --verbose",\n  "description": "Run tests"\n}', result: '1 failing\n  a.test.js:3' },
+    });
     assert.deepStrictEqual([read.tool.input, read.tool.result, read.tool.error], ['/repo/lib/missing.js', 'File does not exist.', true]);
     assert.strictEqual(all[8].text, '/compact');
     assert.strictEqual(all[9].text, 'Conversation compacted (manual, 52,000 tokens before)');
     assert.match(all[10].text, /^This session is being continued/);
-    assert.deepStrictEqual(all[12].tool, { id: 'toolu_3', name: 'Agent', input: 'Explore: Find callers', result: null, error: false, pending: true });
+    assert.deepStrictEqual(all[12].tool, {
+        id: 'toolu_3', name: 'Agent', input: 'Explore: Find callers', result: null, error: false, pending: true,
+        detail: { input: '{\n  "subagent_type": "Explore",\n  "description": "Find callers"\n}', result: null },
+    });
 
     // Usage: once per API call, on its first visible message, with the model.
     assert.deepStrictEqual(answer.usage, { model: 'claude-opus-5-5', input: 3, output: 120, cache_read: 15000, cache_write: 2000 });
@@ -109,6 +115,16 @@ test('select: since, last, sidechains, and next before a pending tool call', t =
     assert.deepStrictEqual(transcripts.select(all, { since: 11 }).messages.map(m => m.seq), [12, 13, 14]);
     assert.deepStrictEqual(transcripts.select(all, { last: 2 }).messages.map(m => m.seq), [13, 14]);
     assert.deepStrictEqual(transcripts.select(all, { since: 3, last: 1 }).messages.map(m => m.seq), [14]);
+
+    // Paging back from the tail: before a seq, the last few; first says where the start is.
+    assert.deepStrictEqual(transcripts.select(all, { before: 12, last: 3 }).messages.map(m => m.seq), [9, 10, 11]);
+    assert.deepStrictEqual(transcripts.select(all, { before: 3, last: 5 }).messages.map(m => m.seq), [1, 2]);
+    assert.strictEqual(main.first, 1);
+
+    // Tool details only when asked, and never altering the reader's own messages.
+    assert.strictEqual(main.messages.find(m => m.tool).tool.detail, undefined);
+    assert.match(transcripts.select(all, { detail: true }).messages.find(m => m.tool).tool.detail.input, /"command"/);
+    assert.ok(all.find(m => m.tool).tool.detail);
 });
 
 test('a growing transcript is read incrementally, at whole lines, with stable seqs', t => {
@@ -224,7 +240,7 @@ test('the transcript is found from the hooks, or from the tool session and cwd b
 
 test('without a transcript, the terminal stands in, or nothing', () => {
     const s = { cwd: '/nowhere', tool_session: null };
-    assert.deepStrictEqual(transcripts.forSession(s, { scrollback: () => null }), { source: 'none', paths: [], messages: [], last: 0, next: 0 });
+    assert.deepStrictEqual(transcripts.forSession(s, { scrollback: () => null }), { source: 'none', paths: [], messages: [], first: 0, last: 0, next: 0 });
     const out = transcripts.forSession(s, { scrollback: () => '$ ls\nfile\n\n' });
     assert.strictEqual(out.source, 'terminal');
     assert.deepStrictEqual(out.messages.map(m => [m.seq, m.role, m.kind, m.text]), [[1, 'system', 'terminal', '$ ls\nfile']]);
@@ -309,6 +325,10 @@ test('GET /api/sessions/:id/transcript, and the event stream announces new messa
     assert.deepStrictEqual((await get('?since=12')).body.messages.map(m => m.seq), [13, 14]);
     assert.deepStrictEqual((await get('?last=1')).body.messages.map(m => m.seq), [14]);
     assert.strictEqual((await get('?sidechains=1')).body.messages.length, 14);
+    assert.deepStrictEqual((await get('?before=12&last=2')).body.messages.map(m => m.seq), [10, 11]);
+    assert.strictEqual(all.body.messages.find(m => m.tool).tool.detail, undefined);
+    assert.deepStrictEqual((await get('?detail=1&last=1&before=5')).body.messages[0].tool.detail,
+        { input: '{\n  "file_path": "/repo/lib/missing.js"\n}', result: 'File does not exist.' });
     assert.strictEqual((await fetch(`${base}/api/sessions/999/transcript`)).status, 404);
 
     // A page on the stream hears when the transcript grows: here, the pending Agent call finishing.

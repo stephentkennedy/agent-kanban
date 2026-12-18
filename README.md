@@ -183,6 +183,14 @@ node kanban.js serve --open
   (`kanban/<n>-<slug>`). The tracker's `tasks/` and `kanban.jsonl` are left out of the worktree (sparse
   checkout), so the only task file an agent can edit is the real one. Merging a branch is your call, or
   the orchestrator's with your approval.
+- **Chat or terminal.** The orchestrator tray and a task's Agent tab show their session either as a chat
+  or as its terminal (the Chat | Terminal switch in the pane's header; the choice is remembered, and Chat
+  is the default for tools that keep a transcript). The chat is the conversation read from the session's
+  transcript: your prompts, the agent's answers as markdown, each tool call on one line (click it for its
+  input and result), and the board's events as the hooks delivered them. It follows new messages as they
+  are written, unless you have scrolled up (a pill says how many are new), and loads earlier ones as you
+  scroll back. The box at the bottom types into the session, as `kanban session send` does. A permission
+  prompt needs keys, so while the session waits on one the chat says so and offers the terminal.
 - **Who is working on what.** A task shows its agent's state on its card: Working, Idle, Needs input,
   Exited or Lost. History and Activity say who made every change: `user` (the board), `cli`, `file` (an
   edit to the task file nobody announced), `git`, or `agent:<session>`. A task an agent holds is
@@ -221,8 +229,11 @@ the messages before it stay. A subagent's work is the one tool call that started
 versions wrote it inline as a sidechain: `--sidechains` shows it). A tool without a transcript (codex,
 shell) shows its terminal's scrollback as one message.
 
-`GET /api/sessions/<id>/transcript?since=<seq>&last=<n>` returns `{ session, source, paths, messages, last,
-next }`; `source` is `claude`, `terminal` or `none`. `next` is the seq to ask from next time: it stays
+`GET /api/sessions/<id>/transcript?since=<seq>&before=<seq>&last=<n>` returns `{ session, source, paths,
+messages, first, last, next }`; `source` is `claude`, `terminal` or `none`. `first` is the oldest seq there
+is, so a reader paging back with `before` knows when it has reached the start; `detail=1` adds
+`tool.detail` (`{ input, result }`: the input as indented JSON, and longer results) for a reader that
+expands a call. `next` is the seq to ask from next time: it stays
 before a tool call still waiting for its result, so the call comes again, complete (replace messages by
 seq). While a page listens to `/api/events`, a live session's transcript growing is announced as
 `event: transcript` with `{ session, last, next }`.

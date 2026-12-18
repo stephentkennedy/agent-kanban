@@ -6,6 +6,7 @@
     <title>Kanban</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="flow.css">
+    <link rel="stylesheet" href="chat.css">
 </head>
 <body>
     <header class="topbar">
@@ -72,6 +73,7 @@
                 <strong>Orchestrator</strong>
                 <span id="dock-status"></span>
                 <span class="spacer"></span>
+                <span id="dock-view"></span>
                 <button id="dock-side" class="icon" title="Move to the other side">⇄</button>
                 <button id="dock-popout" class="icon" title="Pop out into its own window">⧉</button>
                 <button id="dock-dock" class="icon" title="Dock back into the board" hidden>⇲</button>
@@ -138,6 +140,7 @@
             <div id="d-agent" class="agent-pane" hidden>
                 <div class="agent-head">
                     <span id="d-agent-status"></span>
+                    <span id="d-agent-view"></span>
                     <span class="spacer"></span>
                     <select id="d-agent-profile" aria-label="Tool to run"></select>
                     <button id="d-agent-start" class="primary">Start agent</button>
@@ -182,6 +185,7 @@
 
     <script src="markdown.js"></script>
     <script src="term.js"></script>
+    <script src="chat.js"></script>
     <script src="changes.js"></script>
     <script src="panes.js"></script>
     <script src="app.js"></script>
