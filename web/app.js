@@ -391,7 +391,7 @@
 
     function closeDrawer() {
         if (state.dirty && !confirm('Discard unsaved edits?')) return;
-        if (POP) return panes.leave('The task is closed.');
+        if (POP) return panes.leave('closed');
         state.task = null;
         state.dirty = false;
         if (state.taskTerm) state.taskTerm.dispose();
@@ -412,7 +412,7 @@
         } catch (e) {
             if (e.status === 404) {
                 state.dirty = false;
-                if (POP) return panes.leave('That task was deleted.');
+                if (POP) return panes.leave('deleted');
                 closeDrawer();
                 toast('That task was deleted.');
             }
@@ -1118,7 +1118,6 @@
     // key is the localStorage key without "kanban.", or 'layout' for a reset.
     function applyPrefs(key) {
         if (key === 'popped' || key === 'view' || key === 'theme') return; // panes.js, the views and prefs.js see to these
-        if (!$('#dock')) return; // a pop-out that has gone back into the board: only its note is left
         for (const [el, prop] of [['#dock', '--dock-w'], ['#drawer', '--drawer-w'], ['#drawer', '--drawer-w-wide']]) {
             const v = store(prop.slice(2));
             if (v) $(el).style.setProperty(prop, v);

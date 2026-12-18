@@ -738,3 +738,8 @@ body.popout > .workspace > .dock, body.popout > .workspace > .drawer {
     box-shadow: none;
 }
 body.popout #dock-toggle, body.popout #dock-side, body.popout #dock-popout, body.popout #d-popout, body.popout #d-close { display: none; }
+
+/* web/docked.html: a pop-out that went back into the board but whose window the browser would not close. */
+.docked-page { align-items: center; justify-content: center; }
+.docked-page .closed-note { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.docked-page .closed-note p { margin: 0; }
