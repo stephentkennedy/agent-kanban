@@ -132,6 +132,31 @@ prints a warning in the CLI.
   tasks whose agent needs you to the top: blocked on a question first, then finished, then crashed.
   In progress and Review start in attention order.
 
+### Flow
+
+**Flow** in the top bar (or `#flow`) swaps the board for a view of how work moves across it, filtered by
+period, type and tag:
+
+- **Cumulative flow**: how many tasks sat in each column at the end of each day.
+- **Cycle time** (from the first active column to done) and **lead time** (from creation to done) of
+  each task done in the period, with the median and 85th percentile.
+- **Throughput**: tasks done each week.
+- **Stuck**: tasks that have sat in an active column longer than 85% of the finished stays there (or
+  3 days, until a column has 5 finished stays to go on). A table shows how long every task not yet done
+  has spent in each column.
+- **Work in progress** against each column's limit, now and at its peak, and how many days it was over.
+
+A task reopened from done counts from its first start to its last finish. A task that went straight from
+a queue to done has a lead time but no cycle time. Everything is computed from task history, the record
+`kanban history` prints, which `kanban.jsonl` keeps, so it covers tasks from before the view existed.
+
+A task's drawer has a **Timeline**: its time in each column as a strip, then its moves, field changes,
+agent sessions, claims, notes and reviews in order. Sessions and messages come from events, which are
+kept for two weeks once every session has read them.
+
+Endpoints: `GET /api/flow?days=30|all&tag=…&type=…&tz=<minutes, as getTimezoneOffset gives it>` and
+`GET /api/tasks/:id/timeline`.
+
 ## Agents and terminals
 
 The board can run agents, each in a terminal you can watch and type into from the browser. Claude Code is

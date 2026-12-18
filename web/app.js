@@ -451,6 +451,7 @@
         }).join('');
         setTab(state.tab, { reload });
         renderActivity();
+        if (window.flowView) window.flowView.timeline(t.id);
     }
 
     // reload: the Changes tab loads the branch again (it does when it is chosen, or a task is opened on it).
@@ -927,6 +928,7 @@
             heard = Date.now();
             clearTimeout(pending);
             pending = setTimeout(() => { loadBoard().catch(fail); refreshTask(); }, 100);
+            document.dispatchEvent(new Event('kanban:change'));
         });
         mine.addEventListener('kanban', msg => {
             heard = Date.now();
@@ -963,6 +965,7 @@
         renderSessions();
         renderAgent();
     }).catch(fail);
+    window.kanbanApp = { openTask };
     loadBoard().then(() => {
         const [, id, tab] = location.hash.match(/^#(\d+)(?:\/(changes))?$/) || [];
         if (id) openTask(Number(id), tab);
