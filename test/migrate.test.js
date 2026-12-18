@@ -11,7 +11,7 @@ const { tracker } = require('./helpers');
 
 test('a fresh tracker gets the current schema and the default columns', t => {
     const { store } = tracker(t);
-    assert.strictEqual(store.db.prepare('PRAGMA user_version').get().user_version, 5);
+    assert.strictEqual(store.db.prepare('PRAGMA user_version').get().user_version, 6);
     assert.deepStrictEqual(store.columns().map(c => `${c.key}:${c.sort}`),
         ['backlog:manual', 'todo:manual', 'doing:attention', 'review:attention', 'done:manual']);
 });
@@ -42,7 +42,7 @@ test('a version 2 database is upgraded in place, keeping its data', t => {
 
     const store = new Store(home);
     t.after(() => store.close());
-    assert.strictEqual(store.db.prepare('PRAGMA user_version').get().user_version, 5);
+    assert.strictEqual(store.db.prepare('PRAGMA user_version').get().user_version, 6);
     assert.deepStrictEqual(store.columns().map(c => `${c.key}:${c.sort}`), ['todo:manual', 'doing:attention']);
     assert.strictEqual(store.get(1).title, 'Old task');
     assert.deepStrictEqual(store.history(1).map(h => [h.field, h.new, h.actor]), [['status', 'doing', null]]);

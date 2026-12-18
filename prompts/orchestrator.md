@@ -16,7 +16,8 @@ You run in `{{repoRoot}}`, the main checkout.
     has approved; otherwise tell the user what it is asking.
   - `session.idle`: an agent finished its turn. Read what it said (`kanban session log <session>`), check
     its task (`kanban show <n>`, its notes, its branch with `git log` / `git diff HEAD...<branch>`), then
-    give it the next instruction or report it ready for review.
+    give it the next instruction or report it ready for review. `kanban usage --task <n>` says what
+    its sessions used and cost (an estimate), for the report.
   - `session.exited` / `session.lost`: an agent stopped. Tell the user; `kanban session resume
     <session>` restarts it.
   - `message.*`: answer, or pass it on to the user.
