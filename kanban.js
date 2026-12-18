@@ -23,6 +23,10 @@ Board
   kanban show <task> [--json]        Metadata and the markdown
   kanban history <task>              What changed and when
   kanban tags [--json]               Tags in use
+  kanban usage [--task <t>] [--since <when>] [--json]
+                                     Tokens the agents used and their estimated cost, by model,
+                                     task and session (--since today, 7d, 24h, 2026-12-01; all
+                                     by default). Prices: usage.prices in kanban.config.json
   kanban diff <task> [--uncommitted] [--json]   The task branch's changed files against the review base
   kanban diff <task> <path> [--uncommitted]     One file's diff (the board's Changes tab has the rest)
 
@@ -248,6 +252,48 @@ const commands = {
         if (opts.json) return json(tags);
         if (!tags.length) return console.log(c.grey('No tags.'));
         tags.forEach(t => console.log(`${t.tag} ${c.grey(t.count)}`));
+    },
+
+    // The Usage view's numbers: totals, by model, by task (the orchestrator on its own) and by session.
+    usage(store, pos, opts) {
+        const usage = require('./lib/usage');
+        const tz = new Date().getTimezoneOffset();
+        const r = usage.report(store, { from: usage.since(opts.since, { tz }), task: opts.task || pos[0], tz });
+        if (opts.json) return json(r);
+        const money = v => (v > 0 && v < 0.01 ? '<0.01' : v.toFixed(2));
+        const cost = x => `${money(x.cost)}${x.unpriced ? c.yellow('*') : ''}`;
+        const k = n => {
+            const a = Math.abs(n);
+            return a >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : a >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : a >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n);
+        };
+        const cols = x => [String(x.calls).padStart(6), k(x.input).padStart(8), k(x.output).padStart(8), k(x.cache_read).padStart(9),
+            k(x.cache_write).padStart(9), cost(x).padStart(10)].join(' ');
+        const head = c.grey(`${''.padEnd(36)} ${'calls'.padStart(6)} ${'input'.padStart(8)} ${'output'.padStart(8)} ${'cache rd'.padStart(9)} `
+            + `${'cache wr'.padStart(9)} ${r.currency.padStart(10)}`);
+        const label = (text, width = 36) => (text.length > width ? text.slice(0, width - 1) + '…' : text.padEnd(width));
+        const local = iso => {
+            const d = new Date(iso), p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+        };
+        const period = r.period.from ? `since ${local(r.period.from)}` : 'all time';
+        const t = r.task ? store.get(r.task, { body: false }) : null;
+        console.log(c.bold(`Usage${t ? ` of #${t.id} ${t.title}` : ''}, ${period}`) + c.grey(`  (cost is an estimate from the price table, not a bill)`));
+        if (!r.totals.calls) return console.log(c.grey('No session used any tokens in this period.'));
+        console.log(head);
+        console.log(`${c.bold(label('Total'))} ${cols(r.totals)}`);
+        console.log(c.bold('By model'));
+        r.models.forEach(m => console.log(`  ${label(m.model + (m.price && m.price !== m.model ? ` (as ${m.price})` : m.price ? '' : ' (no price)'), 34)} ${cols(m)}`));
+        if (!r.task) {
+            console.log(c.bold('By task'));
+            if (r.orchestrator.calls) console.log(`  ${label('orchestrator', 34)} ${cols(r.orchestrator)}`);
+            r.tasks.forEach(x => console.log(`  ${label(x.task_id ? `#${x.task_id} ${x.title || '(task gone)'}` : 'no task', 34)} ${cols(x)}`));
+        }
+        console.log(c.bold('By session'));
+        r.sessions.forEach(x => {
+            const what = x.role === 'orchestrator' ? 'orchestrator' : x.task_id ? `#${x.task_id}` : '';
+            console.log(`  ${label(`${x.name} ${what}${x.gone ? ' (transcript gone)' : ''}`, 34)} ${cols(x)}`);
+        });
+        if (r.unpriced.length) console.log(c.yellow(`* No price for ${r.unpriced.join(', ')}: add it to usage.prices in kanban.config.json.`));
     },
 
     // What the board's Changes tab shows: the task branch against the review base, and one file's patch.

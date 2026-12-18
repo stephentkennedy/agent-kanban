@@ -1,0 +1,31 @@
+/* The Usage view and the drawer's Usage section. The view also has the class "flow", so cards, tiles, tables and the
+   tooltip look as they do in the Flow view; models take the categorical slots in the order they were first used. */
+
+#usage-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+/* The board's filters do not apply to the Usage view. */
+body.usage-on .topbar .filters { visibility: hidden; }
+
+.usage-table td:first-child { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-table .nowrap, .usage-table .models { white-space: nowrap; }
+.usage-table tr.orch td { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.usage-table td.share { width: 4rem; min-width: 3rem; padding-left: 0; }
+.usage-table td.share i { display: block; height: 6px; border-radius: 3px; background: var(--series-1); min-width: 2px; }
+.usage-table td.share i[style="width:0.0%"] { display: none; }
+#usage-chart .hit:hover { fill: var(--text); opacity: 0.05; }
+#usage-chart .hit { cursor: default; }
+.flow-tip .row .sw { margin-right: 0; }
+
+/* The drawer's section: a line of totals, the models, and a table of the task's sessions. */
+.usage-sum { color: var(--muted); font-weight: 400; margin-left: 0.4rem; font-variant-numeric: tabular-nums; }
+.usage-box .usage { font-size: 0.8rem; margin-top: 0.4rem; }
+.usage-line { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-variant-numeric: tabular-nums; }
+.usage-box .muted, .usage-box .tid { color: var(--muted); }
+.usage-box .legend b { color: var(--text); font-weight: 600; margin-left: 0.25rem; }
+.usage-box .legend span span { margin-left: 0.25rem; }
+.usage-box .scroll { overflow-x: auto; }
+.usage-box table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
+.usage-box th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); padding: 0.25rem 0.4rem; white-space: nowrap; }
+.usage-box td { border-bottom: 1px solid var(--border); padding: 0.25rem 0.4rem; vertical-align: middle; }
+.usage-box tr:last-child td { border-bottom: none; }
+.usage-box .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usage-box .flow-empty, .usage-box .flow-note { margin: 0.4rem 0 0; }
