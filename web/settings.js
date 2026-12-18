@@ -14,6 +14,7 @@
     const esc = markdown.esc;
     const prefs = window.KanbanPrefs;
     const panes = window.KanbanPanes;
+    const keys = window.KanbanShortcuts;
 
     const state = {
         on: false,
@@ -383,11 +384,11 @@
     body.addEventListener('keydown', e => {
         const el = e.target;
         if (el.tagName !== 'INPUT' || el.type === 'checkbox' || el.type === 'radio') return;
-        if (e.key === 'Enter') {
+        if (keys.is(e, 'setting-save')) {
             e.preventDefault();
             if (el.closest('.add-row')) return addColumn();
             el.blur();
-        } else if (e.key === 'Escape') {
+        } else if (keys.is(e, 'setting-revert')) {
             el.value = el.defaultValue;
             el.blur();
         }

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="chat.css">
     <link rel="stylesheet" href="usage.css">
     <link rel="stylesheet" href="settings.css">
+    <link rel="stylesheet" href="shortcuts.css">
 </head>
 <body>
     <header class="topbar">
@@ -27,6 +28,7 @@
         <button id="settings-btn" aria-pressed="false" title="Settings: columns, WIP limits, session settings and this browser's preferences">⚙<span> Settings</span></button>
         <button id="sessions-btn" title="Agent sessions">Sessions <span id="sessions-count" class="count-badge"></span></button>
         <button id="new-task" class="primary" title="New task (n)">New task</button>
+        <button id="keys-btn" class="keys-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-haspopup="dialog">?</button>
         <span id="live" class="live" title="Live updates"></span>
     </header>
 
@@ -213,6 +215,7 @@
     <div id="toast" class="toast" role="status" hidden></div>
 
     <script src="markdown.js"></script>
+    <script src="shortcuts.js"></script>
     <script src="term.js"></script>
     <script src="chat.js"></script>
     <script src="changes.js"></script>
