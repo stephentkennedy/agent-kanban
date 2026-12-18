@@ -345,7 +345,7 @@ test('the API reads and writes kanban.config.json safely, and only the settings 
     assert.strictEqual(r.status, 200, JSON.stringify(r.body));
     r = await api('PUT', '/api/config', { key: 'review.base', value: ' develop ' });
     r = await api('PUT', '/api/config', { key: 'worktrees.setup', value: 'npm ci' });
-    assert.deepStrictEqual(r.body.config.values, { defaultProfile: 'mine', 'review.base': 'develop', 'worktrees.setup': 'npm ci' });
+    assert.deepStrictEqual(r.body.config.values, { defaultProfile: 'mine', 'review.base': 'develop', 'worktrees.setup': 'npm ci', 'usage.planThresholds': [80, 95] });
     assert.strictEqual(fs.readFileSync(file, 'utf8'), '{\n  "profiles": {"mine": {"command": "aider", "args": []}},\n  "x-note": "kept",\n'
         + '  "defaultProfile": "mine",\n  "review": {\n    "base": "develop"\n  },\n  "worktrees": {\n    "setup": "npm ci"\n  }\n}\n');
     // Blank brings back the default.
@@ -359,6 +359,17 @@ test('the API reads and writes kanban.config.json safely, and only the settings 
     assert.strictEqual(r.status, 400);
     const ev = store.events({ latest: true, limit: 10 }).filter(e => e.type === 'board.config_changed');
     assert.deepStrictEqual(ev.map(e => [e.actor, e.payload.key]), [['user', 'defaultProfile'], ['user', 'review.base'], ['user', 'worktrees.setup'], ['user', 'worktrees.setup']]);
+
+    // Plan limit thresholds are typed as a list of percents, or none.
+    r = await api('PUT', '/api/config', { key: 'usage.planThresholds', value: '95, 70%' });
+    assert.deepStrictEqual(r.body.config.values['usage.planThresholds'], [70, 95]);
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')).usage, { planThresholds: [70, 95] });
+    r = await api('PUT', '/api/config', { key: 'usage.planThresholds', value: 'none' });
+    assert.deepStrictEqual(r.body.config.values['usage.planThresholds'], []);
+    r = await api('PUT', '/api/config', { key: 'usage.planThresholds', value: 'lots' });
+    assert.strictEqual(r.status, 400);
+    r = await api('PUT', '/api/config', { key: 'usage.planThresholds', value: '' });
+    assert.deepStrictEqual(r.body.config.values['usage.planThresholds'], [80, 95], 'blank is the default');
 
     // A malformed file is shown with its error, and never written over.
     fs.writeFileSync(file, '{ nope');

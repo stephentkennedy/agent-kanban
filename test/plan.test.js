@@ -278,3 +278,26 @@ test('GET /api/usage/plan', async t => {
     const r = await (await fetch(`http://127.0.0.1:${server.address().port}/api/usage/plan`)).json();
     assert.deepStrictEqual([r.state, r.windows[0].used, r.sessions[0].model], ['ok', 23.5, 'claude-opus-5-5']);
 });
+
+const tmux = sessions.available();
+test('a session started by an older board gets the status line, and the orchestrator usage events, when it resumes',
+    { skip: !tmux.tmuxOk && 'needs tmux 3.2 or later' }, t => {
+        const { store, home, env } = setup(t);
+        Object.assign(process.env, { CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR });
+        t.after(() => { delete process.env.CLAUDE_CONFIG_DIR; spawnSync('tmux', ['-L', sessions.socket(home), 'kill-server']); });
+        // A stand-in for Claude Code: it has Claude's hooks, and only sleeps.
+        fs.writeFileSync(path.join(home, 'kanban.config.json'), JSON.stringify({ profiles: { fake: {
+            command: 'sh', args: ['-c', 'sleep 30'], resumeArgs: [], hooks: 'claude', idle: 'none', prompt: 'none',
+        } } }));
+        const s = sessions.spawnSession(store, { role: 'orchestrator', profile: 'fake' });
+        const file = path.join(home, '.kanban', 'sessions', s.name, 'claude-settings.json');
+        assert.ok(JSON.parse(fs.readFileSync(file, 'utf8')).statusLine);
+        // As an older board left them: no status line, and no usage events.
+        fs.writeFileSync(file, JSON.stringify({ hooks: {} }));
+        store.subscribe(s.id, { task: 0, types: 'task.moved,session.,message.' });
+        sessions.kill(store, s.id);
+        sessions.resume(store, s.id);
+        assert.match(JSON.parse(fs.readFileSync(file, 'utf8')).statusLine.command, /hook statusline/);
+        assert.strictEqual(store.subscriptions(s.id)[0].types, 'task.moved,session.,message.,usage.');
+        sessions.kill(store, s.id);
+    });

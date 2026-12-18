@@ -312,8 +312,9 @@
 
     /* ---------- wiring ---------- */
 
+    // Through the Usage button, so whichever view is showing (Flow, Settings) gives way as it does for that button.
     $('#plan-ind').addEventListener('click', () => {
-        if (window.usageView) window.usageView.show(true);
+        if (!usageOn()) $('#usage-btn').click();
         load();
     });
     $('#plan-panel').addEventListener('click', e => {
