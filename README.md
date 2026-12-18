@@ -336,8 +336,10 @@ node kanban.js serve --open
   stay in view; on a narrow window they lie over the board instead. On the Agent tab the task's details
   fold into a one-line header (⌄ shows them), so the terminal gets the height. ⧉ pops either tray out into
   a window of its own (`/?pane=orchestrator`, `/?pane=task&task=<n>`) while the board shows where it went;
-  ⇲, in that window or on the board, docks it again, as does closing the window. Sizes, side and what is
-  popped out are remembered in the browser.
+  ⇲, in that window or on the board, docks it again, as does closing the window. A window you opened at
+  one of those addresses yourself, which the browser will not let the board close, turns into a short
+  note instead (with nothing of the pane left running in it) and a button that pops the pane out again.
+  Sizes, side and what is popped out are remembered in the browser.
 - **Task agents** start from a task's **Agent** tab, or from the orchestrator. Each gets a git worktree
   of its own, beside the repository (`../<repo>-worktrees/<n>-<slug>`), on a branch of its own
   (`kanban/<n>-<slug>`). The tracker's `tasks/` and `kanban.jsonl` are left out of the worktree (sparse

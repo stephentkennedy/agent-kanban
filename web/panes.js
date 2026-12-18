@@ -6,7 +6,8 @@
 //                     bye {key}          I am going away: closed, or reloading (a reload says hello again)
 //                     dock {key, info}   put me back in the board (the Dock button); I close myself
 //   board → pop-out   ping               who is out there?
-//                     close {key}        the user brought this tray back from the board: close yourself
+//                     close {key}        the user brought this tray back from the board: close yourself (or, when
+//                                        the browser will not let it, leave for /docked.html)
 //                     focus {key}        come to the front
 // The board remembers which panes are out (localStorage), so a reload of the board hides them again at once,
 // then asks; a pane that does not answer is taken to be gone and comes back.
@@ -59,12 +60,24 @@
     // Window names include the host, so two boards on different ports keep their pop-outs apart.
     const windowName = key => `kanban-${location.host}-${key}`.replace(/[^\w-]/g, '-');
 
-    // Tries to close this window; a browser that refuses (a window the user opened by hand) gets a note instead.
-    function closeSelf(note) {
+    // Tries to close this window. A browser that refuses (a window the user opened by hand, not through the board's
+    // pop-out button) is sent on to /docked.html instead: a page of its own, so nothing of the pane is left running
+    // here (its event stream, terminal sockets, chats, timers and listeners all go with this page). That page says
+    // why, and offers to pop the pane out again. why: 'docked', 'closed' (the task's drawer was closed) or 'deleted'.
+    const CLOSE_WAIT = 300;
+    function closeSelf(why) {
         window.close();
         setTimeout(() => {
-            document.body.innerHTML = `<p class="closed-note">${note} You can close this window.</p>`;
-        }, 300);
+            if (window.closed) return;
+            location.replace(dockedUrl(why));
+        }, CLOSE_WAIT);
+    }
+
+    // /docked.html with this pane's own query (pane, task) and fragment (the tab), so it can reopen the same pane.
+    function dockedUrl(why) {
+        const q = new URLSearchParams(location.search);
+        q.set('why', why);
+        return `/docked.html?${q}${location.hash}`;
     }
 
     if (channel) {
@@ -75,7 +88,7 @@
                 if (m.t === 'ping') post({ t: 'hello', key: self });
                 else if (m.t === 'close' && m.key === self) {
                     gone = true;
-                    closeSelf('This pane is back in the board.');
+                    closeSelf('docked');
                 } else if (m.t === 'focus' && m.key === self) window.focus();
                 return;
             }
@@ -164,15 +177,16 @@
             if (!self) return;
             gone = true;
             post({ t: 'dock', key: self, info });
-            closeSelf('This pane is back in the board.');
+            closeSelf('docked');
         },
 
-        // In a pop-out: the pane has nothing to show any more (its task was deleted); the board does not reopen it.
-        leave(note) {
+        // In a pop-out: the pane has nothing to show any more; the board does not reopen it. why: 'closed' (the user
+        // closed the task) or 'deleted' (the task was deleted).
+        leave(why) {
             if (!self) return;
             gone = true;
             post({ t: 'dock', key: self, info: { gone: true } });
-            closeSelf(note);
+            closeSelf(why);
         },
 
         // fn(key, out, info): a pane went out (out true) or came back. info.docked: the user asked for it back;
