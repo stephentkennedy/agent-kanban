@@ -520,6 +520,12 @@ only `defaultProfile`, `review.base` and `worktrees.setup` there (the last is a 
 worktrees). Anyone who can reach the port can still drive the board and its terminals, as anyone at the
 machine could.
 
+**Remote access.** `kanban serve --host 0.0.0.0` (or `KANBAN_HOST=0.0.0.0`) listens on every interface. Bound
+beyond loopback, the server accepts any Host header but requires a token: open the `?token=…` URL it prints once,
+and a cookie carries the token after that, for pages, the API, events and terminals. The token comes from
+`KANBAN_TOKEN` or is generated into `.kanban/token` (ignored by git); delete that file to issue a new one.
+It is plain HTTP, so use it on a network you trust, or put it behind an SSH tunnel or a TLS proxy.
+
 ## In git
 
 `kanban.db` is ignored. What git sees is `kanban.jsonl`, which holds the whole board as text: one line

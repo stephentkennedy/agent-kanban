@@ -96,6 +96,7 @@ Housekeeping
   kanban import                      Rebuild kanban.db from kanban.jsonl
   kanban git-setup                   Install the pre-commit hook and the kanban.jsonl merge driver
   kanban serve [--port 4477] [--open]   The graphical board in a browser
+                                     --host 0.0.0.0 (or KANBAN_HOST) for remote access, with a token
 
   Priorities: ${PRIORITIES.join(', ')}
   Types:      ${TYPES.join(', ')}
@@ -588,7 +589,7 @@ const commands = {
 
     serve(store, pos, opts) {
         const { serve } = require('./lib/server');
-        serve(store, { port: opts.port ? Number(opts.port) : 4477, open: opts.open });
+        serve(store, { port: opts.port ? Number(opts.port) : 4477, open: opts.open, host: opts.host || process.env.KANBAN_HOST || '127.0.0.1' });
     },
 
     /* ---------- agents ---------- */
