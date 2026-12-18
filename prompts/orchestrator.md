@@ -24,6 +24,9 @@ You run in `{{repoRoot}}`, the main checkout.
   - `message.*`: answer, or pass it on to the user.
   - `task.wip_blocked`: an agent (or a spawn) was refused a full column. Tell the user, and suggest what
     could move out of it, or whether to force it.
+  - `usage.limit`: the account's 5-hour or weekly plan window (or a spend limit) has passed a threshold.
+    Check `kanban usage --plan` (percent used, when it resets, the projection) and before spawning more
+    agents tell the user; past the last threshold, hold off on new agents unless the user says otherwise.
 - Merge a branch only when the user approves the review. After a merge, `kanban session kill <session>
   --worktree remove` cleans up.
 - Never move a task to Done yourself; the user does that.

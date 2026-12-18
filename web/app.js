@@ -1220,6 +1220,13 @@
             try { e = JSON.parse(msg.data); } catch { return; }
             [state.taskChat, state.dockChat].forEach(c => c && c.notify(e));
         });
+        // A session read the plan limits: the top bar's indicator and the Usage view's panel (plan.js) update.
+        mine.addEventListener('plan', msg => {
+            heard = Date.now();
+            let e;
+            try { e = JSON.parse(msg.data); } catch { return; }
+            document.dispatchEvent(new CustomEvent('kanban:plan', { detail: e }));
+        });
         mine.addEventListener('change', () => {
             heard = Date.now();
             clearTimeout(pending);

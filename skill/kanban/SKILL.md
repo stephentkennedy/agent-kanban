@@ -41,6 +41,7 @@ of the start of the file name to be unambiguous (`kanban show dark`).
 | Rename | `kanban set 4 --title "Better name"` (rewrites the file's `# ` heading) |
 | What happened | `kanban history 4` (who did it, too) |
 | Tokens and estimated cost | `kanban usage --task 4` (`--since today`, `--json`; no task: the whole board) |
+| Plan limits (5-hour, weekly), as `/usage` shows them | `kanban usage --plan` (`--json`) |
 | Who's on it / notes | `kanban claim 4`, `kanban post 4 "text"`, `kanban events --task 4` |
 
 Columns (`kanban columns`): `backlog` and `todo` are kind **queue** (not started), `doing` (In

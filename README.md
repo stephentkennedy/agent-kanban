@@ -68,6 +68,7 @@ kanban diff 12                           # the task branch's changed files; --un
 kanban diff 12 lib/store.js              # one file's diff
 kanban usage                             # tokens and estimated cost by model, task and session; --json
 kanban usage --task 12 --since 7d        # one task; --since today, 24h, 2026-12-01 (all by default)
+kanban usage --plan                      # plan limits as /usage shows them: 5-hour and weekly percent, resets; --json
 
 kanban add "Offline progress report" --type feature --tags engine,ui --priority high
 kanban add "Bulk buy rounding" --body "Steps to reproduce..."   # --body replaces the template, and the
@@ -160,8 +161,8 @@ every change is saved as it is made.
   the same store methods as `kanban column add|set|rm`, so the rules and the error messages are the same.
   A new key renames the status everywhere (the board asks first). Below them, whether a full column only
   warns or blocks (see [Columns](#columns)).
-- **Sessions** (shared, `kanban.config.json`): the default profile, the review base branch and the worktree
-  setup command; blank means the default. Saving changes only that setting's text in the file, so other keys,
+- **Sessions** (shared, `kanban.config.json`): the default profile, the review base branch, the worktree
+  setup command and the plan limit thresholds (`80, 95`, or `none`); blank means the default. Saving changes only that setting's text in the file, so other keys,
   their order, the indentation and compact arrays stay as they were. A file that is not valid JSON is shown
   with its error and never written over. The rest of the file, and the usage prices, are shown read-only;
   profiles' commands are only ever changed in the file.
@@ -280,6 +281,41 @@ Endpoints: `GET /api/usage?since=today|7d|30d|24h|all|<date>&tz=<minutes>` and `
 model_order, tasks, sessions, series, unpriced }`. Each total has `calls`, `input`, `output`, `cache_read`,
 `cache_write` (of which `cache_write_1h`), `tokens` (all four kinds), `cost` and `unpriced` (tokens without
 a price).
+
+### Plan limits
+
+On a Claude subscription (Pro, Max, Ultra) what runs out is the plan's **5-hour** and **weekly** windows, the
+numbers Claude Code's `/usage` shows. The top of the Usage view has a **Plan limits** panel: a bar per window
+(and the spend limit, behind a Claude apps gateway that sets one) with the percent used, when it resets, and
+when and from which session it was read; a chart of each window over the last day (5-hour) or 8 days
+(weekly), resets marked, with the 5-hour window's projection at the last hour's burn rate (when it would reach
+100%, or where it will stand at the reset); and each session's latest reading (model, context, Claude Code's
+own session cost). The top bar shows both percentages, coloured past the thresholds; a click opens the panel.
+`kanban usage --plan` prints the same, `--json` the report (`GET /api/usage/plan`).
+
+Where the numbers come from: Claude Code hands a **status line** command `rate_limits` on stdin, the only
+documented source. Sessions the board starts (and resumes) get `statusLine` in their `--settings` file:
+`kanban hook statusline`, which records the reading in `kanban.db` (each session's latest, and a history per
+window: a row when a value changes, and every 15 minutes while it holds; five weeks are kept), then prints a
+line. Claude Code gives the limits only on a claude.ai subscription and after a session's first answer, and
+drops a window once it resets; the panel says so when there is no reading, no subscription, a reading over 30
+minutes old (use elsewhere, on claude.ai or in sessions the board did not start, is not counted until a board
+session reads again), or a window that has reset since. The limits belong to the account, so the newest reading
+from any session, the orchestrator's included, is where it stands. The board never calls the endpoint behind
+`/usage` and never reads Claude's credentials.
+
+**Your own status line still shows**: the board's `--settings` outranks your user and project settings, so in
+a board session `kanban hook statusline` looks up the status line you would otherwise have
+(`.claude/settings.local.json`, then `.claude/settings.json` in the session's project folder, then
+`~/.claude/settings.json` or `$CLAUDE_CONFIG_DIR/settings.json`), runs it with the same input while it records,
+and prints its output; its `padding` and `refreshInterval` are carried over when the session starts. Without
+one, or if yours fails, it prints its own: `t3-claude #3 · Opus · ctx 8% · 5h 23% ↻14:00 · week 41% ↻Thu 09:00`.
+A status line in managed settings outranks the board's, and then nothing is recorded.
+
+**Thresholds** (`usage.planThresholds`, default `[80, 95]`, `[]` for none): when a window reaches one, the
+board raises a `usage.limit` event, once per window per threshold (one event naming the highest when a reading
+jumps past several; again in the next window). The orchestrator is subscribed to `usage.` and treats it as
+something to act on: it holds off starting agents and tells the user.
 
 ## Agents and terminals
 
