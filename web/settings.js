@@ -270,6 +270,9 @@
             ${field('worktrees.setup', 'Worktree setup command',
                 `<input id="cfg-worktrees-setup" data-config="worktrees.setup" value="${esc(v['worktrees.setup'] ?? '')}" placeholder="none, e.g. npm install" spellcheck="false"${dis}>`,
                 'A shell command run in each new task worktree before its agent starts.')}
+            ${field('usage.planThresholds', 'Plan limit thresholds',
+                `<input id="cfg-usage-planThresholds" data-config="usage.planThresholds" value="${esc(listText(v['usage.planThresholds']))}" placeholder="${esc(listText(d['usage.planThresholds']))}" spellcheck="false"${dis}>`,
+                'Percents of the 5-hour, weekly or spend-limit window at which the orchestrator is told (once per window), e.g. 80, 95; none for no warnings.')}
             ${usagePrices(cfg)}
             <details class="file-box">
                 <summary>The whole file${cfg.exists ? '' : ' (none yet)'}</summary>
@@ -299,10 +302,13 @@
             </details>`;
     }
 
+    // A list setting shows as "80, 95"; an empty one as "none".
+    const listText = v => (Array.isArray(v) ? (v.length ? v.join(', ') : 'none') : v ?? '');
+
     async function configChange(key, input) {
         const value = input.value.trim();
         const cfg = state.settings.config;
-        if ((cfg.values[key] ?? '') === value) return;
+        if (listText(cfg.values[key]) === value) return;
         try {
             const next = await api('PUT', '/api/config', { key, value });
             state.settings = next;

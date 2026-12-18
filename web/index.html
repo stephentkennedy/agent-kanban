@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="usage.css">
     <link rel="stylesheet" href="settings.css">
     <link rel="stylesheet" href="shortcuts.css">
+    <link rel="stylesheet" href="plan.css">
 </head>
 <body>
     <header class="topbar">
@@ -24,6 +25,7 @@
         </div>
         <button id="attention" class="attention" hidden title="Agents that need you"></button>
         <button id="flow-btn" aria-pressed="false" title="How work flows: cumulative flow, cycle times, throughput, stuck tasks">Flow</button>
+        <button id="plan-ind" class="plan-ind" hidden title="Plan limits"></button>
         <button id="usage-btn" aria-pressed="false" title="Tokens the agents used and what they cost, by task, session and model">Usage</button>
         <button id="settings-btn" aria-pressed="false" title="Settings: columns, WIP limits, session settings and this browser's preferences">⚙<span> Settings</span></button>
         <button id="sessions-btn" title="Agent sessions">Sessions <span id="sessions-count" class="count-badge"></span></button>
@@ -73,6 +75,7 @@
                     <option value="all">All time</option>
                 </select>
             </div>
+            <div id="plan-panel" class="plan-panel"></div>
             <div id="usage-body" class="flow-body"><p class="flow-empty">Loading…</p></div>
             <div id="usage-tip" class="flow-tip" role="tooltip" hidden></div>
         </main>
@@ -224,5 +227,6 @@
     <script src="flow.js"></script>
     <script src="usage.js"></script>
     <script src="settings.js"></script>
+    <script src="plan.js"></script>
 </body>
 </html>

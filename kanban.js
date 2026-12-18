@@ -27,6 +27,9 @@ Board
                                      Tokens the agents used and their estimated cost, by model,
                                      task and session (--since today, 7d, 24h, 2026-12-01; all
                                      by default). Prices: usage.prices in kanban.config.json
+  kanban usage --plan [--json]       The plan limits as /usage shows them: percent of the 5-hour and
+                                     weekly windows used (and a spend limit), when each resets, and
+                                     where the 5-hour window is heading, as board sessions last read them
   kanban diff <task> [--uncommitted] [--json]   The task branch's changed files against the review base
   kanban diff <task> <path> [--uncommitted]     One file's diff (the board's Changes tab has the rest)
 
@@ -102,7 +105,7 @@ Housekeeping
 
 const BOOLEAN = new Set(['json', 'all', 'edit', 'open', 'keep-file', 'top', 'help', 'missing', 'stage', 'quiet',
     'peek', 'follow', 'orchestrator', 'force', 'no-enter', 'attention', 'resume', 'ro', 'uncommitted',
-    'sidechains']);
+    'sidechains', 'plan']);
 
 function parseArgs(argv) {
     const pos = [], opts = {};
@@ -268,6 +271,7 @@ const commands = {
 
     // The Usage view's numbers: totals, by model, by task (the orchestrator on its own) and by session.
     usage(store, pos, opts) {
+        if (opts.plan) return planLimits(store, opts);
         const usage = require('./lib/usage');
         const tz = new Date().getTimezoneOffset();
         const r = usage.report(store, { from: usage.since(opts.since, { tz }), task: opts.task || pos[0], tz });
@@ -769,6 +773,60 @@ async function sessionLog(store, s, opts) {
         print(out.messages.filter(m => m.seq <= out.next));
         shown = Math.max(shown, out.next);
     }
+}
+
+// `kanban usage --plan`: each window's bar, reset time and reading age, and the projection.
+function planLimits(store, opts) {
+    const plan = require('./lib/plan');
+    const r = plan.report(store);
+    if (opts.json) return json(r);
+    const now = Date.parse(r.now);
+    const span = ms => {
+        const m = Math.round(Math.abs(ms) / 6e4);
+        return m >= 1440 ? `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h` : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+    };
+    const p = n => String(n).padStart(2, '0');
+    const at = (iso, withDay) => {
+        const d = new Date(iso);
+        return `${withDay ? `${d.toLocaleDateString('en', { weekday: 'short' })} ` : ''}${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+    const warn = r.thresholds[0] ?? 80, alarm = r.thresholds[r.thresholds.length - 1] ?? 95;
+    const tint = v => (v >= alarm ? c.red : v >= warn ? c.yellow : c.green);
+    const bar = v => {
+        const n = Math.max(0, Math.min(20, Math.round(v / 5)));
+        return tint(v)('█'.repeat(n)) + c.grey('░'.repeat(20 - n));
+    };
+    const ago = ms => (ms < 6e4 ? 'just now' : `${span(ms)} ago`);
+    console.log(c.bold('Plan limits') + c.grey(r.newest ? `  newest reading ${ago(now - Date.parse(r.newest.at))}, from ${r.newest.session.name}` : ''));
+    if (r.state === 'none') {
+        return console.log(c.grey('No reading yet. Sessions the board starts or resumes report the limits through their status line, '
+            + 'after their first answer.'));
+    }
+    if (r.state === 'no-limits') {
+        return console.log(c.yellow('The sessions report no plan limits: Claude Code gives them only on a claude.ai Pro, Max or Ultra '
+            + 'subscription (not with an API key), or behind a gateway with a spend limit.'));
+    }
+    for (const w of r.windows) {
+        const label = w.label.padEnd(12);
+        if (w.state === 'missing') { console.log(`  ${label}${c.grey('no reading of this window')}`); continue; }
+        const long = w.resets_at && Date.parse(w.resets_at) - now > 864e5;
+        const pct = `${Math.round(w.used)}%`.padStart(5);
+        let line = `  ${label}${bar(w.used)} ${tint(w.used)(pct)}`;
+        if (w.name === 'spend_limit' && w.used_usd != null) line += c.grey(`  $${w.used_usd.toFixed(2)}${w.limit_usd != null ? ` of $${w.limit_usd}` : ''}${w.period ? ` ${w.period}` : ''}`);
+        if (w.state === 'reset') line += c.grey(`  reset at ${at(w.resets_at, long)}, after this reading: 0% until a session reads it again`);
+        else if (w.resets_at) line += `  resets ${at(w.resets_at, long)} ${c.grey(`(in ${span(Date.parse(w.resets_at) - now)})`)}`;
+        line += c.grey(`  as of ${ago(w.age_ms)}, ${w.session.name}`);
+        if (w.state === 'stale') line += c.yellow('  (stale: use elsewhere is not counted)');
+        console.log(line);
+        const pr = w.projection;
+        if (pr && w.name === 'five_hour') {
+            const rate = `${pr.rate_per_hour.toFixed(1)}%/h over the last ${pr.basis_minutes} min`;
+            console.log(c.grey(`  ${''.padEnd(12)}`) + (pr.before_reset
+                ? c.yellow(`at ${rate}: 100% at ${at(pr.hits_at)} (in ${span(Date.parse(pr.hits_at) - now)}), before it resets`)
+                : c.grey(`at ${rate}: about ${Math.round(pr.at_reset)}% when it resets`)));
+        }
+    }
+    console.log(c.grey(`Thresholds: ${r.thresholds.length ? r.thresholds.map(t => `${t}%`).join(', ') : 'none'} (usage.planThresholds in kanban.config.json)`));
 }
 
 function statusText(s) {

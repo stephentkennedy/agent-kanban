@@ -1,0 +1,63 @@
+/* Plan limits: the top bar's indicator and the panel at the top of the Usage view. A window's level is a state
+   (under the first threshold, past it, past the last), so it takes the status colors, always with its percentage
+   and a ⚠ past a threshold; the history line takes the first series color. */
+
+/* ---------- the top bar ---------- */
+
+button.plan-ind { display: inline-flex; gap: 0.7rem; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.plan-ind[hidden] { display: none; }
+button.plan-ind.alarm { border-color: var(--danger); }
+.plan-ind .pi { display: inline-flex; align-items: center; gap: 0.3rem; }
+.plan-ind .pi-label { color: var(--muted); font-size: 0.78rem; }
+.plan-ind .pi-meter { width: 2.6rem; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: inline-block; }
+.plan-ind .pi-meter i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+.plan-ind .pi b { font-weight: 600; font-size: 0.82rem; }
+.plan-ind .pi.warn .pi-meter i { background: var(--warn); }
+.plan-ind .pi.alarm .pi-meter i { background: var(--danger); }
+.plan-ind .pi.warn b { color: var(--warn); }
+.plan-ind .pi.alarm b { color: var(--danger); }
+.plan-ind .pi.stale { opacity: 0.6; }
+.plan-ind .pi.missing { color: var(--muted); }
+
+/* ---------- the panel ---------- */
+
+.plan-panel { margin-bottom: 1rem; }
+.plan-panel:empty { display: none; }
+.plan-rows { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.75rem; }
+.plan-row {
+    display: grid; grid-template-columns: 6.5rem minmax(8rem, 18rem) 4rem 1fr; gap: 0.25rem 0.8rem; align-items: center;
+    font-size: 0.85rem;
+}
+.plan-row .pl-label { font-weight: 600; }
+.plan-row .pl-meter { position: relative; height: 10px; border-radius: 5px; background: var(--surface-2); }
+.plan-row .pl-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--ok); min-width: 2px; }
+.plan-row .pl-meter s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); opacity: 0.7; }
+.plan-row .pl-pct { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.plan-row.warn .pl-meter i { background: var(--warn); }
+.plan-row.alarm .pl-meter i { background: var(--danger); }
+.plan-row.warn .pl-pct { color: var(--warn); }
+.plan-row.alarm .pl-pct { color: var(--danger); }
+.plan-row.reset .pl-pct, .plan-row.missing .pl-pct { color: var(--muted); }
+.plan-row .pl-text { color: var(--text); }
+.plan-row .pl-proj { grid-column: 2 / -1; color: var(--muted); font-size: 0.8rem; }
+.plan-row .pl-proj.warn { color: var(--warn); }
+.plan-flag { color: var(--warn); font-size: 0.8rem; margin-left: 0.3rem; }
+@media (max-width: 700px) {
+    .plan-row { grid-template-columns: 5.5rem 1fr 3.5rem; }
+    .plan-row .pl-text { grid-column: 1 / -1; }
+}
+
+.plan-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; margin-bottom: 0.5rem; }
+.plan-chart { min-width: 0; }
+.plan-chart h3 { font-size: 0.85rem; margin: 0 0 0.3rem; font-weight: 600; }
+.plan-chart h3 .sub { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+svg.chart .pl-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.chart .pl-tail { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-dasharray: 2 4; opacity: 0.6; }
+svg.chart .pl-proj-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-dasharray: 6 4; }
+svg.chart .pl-proj-dot { fill: var(--surface); stroke: var(--series-1); stroke-width: 2; }
+svg.chart .pl-threshold { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.8; }
+svg.chart .pl-reset { stroke: var(--chart-axis); stroke-width: 1; stroke-dasharray: 3 3; }
+svg.chart text.pl-reset-label { font-size: 10px; }
+.plan-sessions { margin-top: 0.25rem; }
+.plan-sessions td:first-child { white-space: nowrap; }
+.plan-card .nowrap { white-space: nowrap; }
