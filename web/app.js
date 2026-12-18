@@ -472,6 +472,7 @@
         setTab(state.tab, { reload });
         renderActivity();
         if (window.flowView) window.flowView.timeline(t.id);
+        if (window.usageView) window.usageView.task(t.id);
         if (POP) document.title = `#${t.id} ${t.title} · ${boardTitle()}`;
     }
 

@@ -66,6 +66,8 @@ kanban history 12                        # every change, renames included
 kanban tags                              # tags in use, with counts; --json
 kanban diff 12                           # the task branch's changed files; --uncommitted, --json
 kanban diff 12 lib/store.js              # one file's diff
+kanban usage                             # tokens and estimated cost by model, task and session; --json
+kanban usage --task 12 --since 7d        # one task; --since today, 24h, 2026-12-01 (all by default)
 
 kanban add "Offline progress report" --type feature --tags engine,ui --priority high
 kanban add "Bulk buy rounding" --body "Steps to reproduce..."   # --body replaces the template, and the
@@ -156,6 +158,80 @@ kept for two weeks once every session has read them.
 
 Endpoints: `GET /api/flow?days=30|all&tag=…&type=…&tz=<minutes, as getTimezoneOffset gives it>` and
 `GET /api/tasks/:id/timeline`.
+
+### Usage
+
+**Usage** in the top bar (or `#usage`) swaps the board for how many tokens the agents used and an estimate of
+what they cost, for today, the last 7 or 30 days, or all time:
+
+- **Totals**: estimated cost, tokens and calls, output, the prompt and how much of it was read from cache,
+  cache writes, and the orchestrator's share.
+- **Over time**: cost or tokens each hour (a period of two days or less) or day, stacked by model. A model
+  keeps its color whatever the period: models take the chart colors in the order they were first used.
+- **By task** (every session on the task together, the orchestrator on its own row), **by model** (and which
+  price it was costed at), and **by session**, the costliest first. A row opens its task.
+
+A task's drawer has a **Usage** section for review: what its sessions used and cost, per session and model,
+with the total in its heading even when it is closed. `kanban usage` prints the same numbers, and
+`kanban usage --json` is the report the view draws.
+
+The numbers come from each session's Claude Code transcript, its subagents' transcripts included
+(`<session>/subagents/agent-*.jsonl`). Claude Code writes an API call as a line per content block, each with
+the whole call's usage, so a call is counted once, with its last line's usage. What has been read of each file
+is kept in `kanban.db` as hourly totals per model, so a refresh reads only what a transcript gained since
+(at most every two seconds, however many pages ask), and a session whose transcript has gone (Claude Code
+cleans up old ones) keeps the totals last read, marked ◌. A tool without a transcript (codex, shell) shows
+no usage.
+
+**Cost is an estimate**, worked out when asked from a price table, so changing a price changes past estimates
+too. It is not what was billed: a subscription is not billed per token at all, and the table does not know
+about discounts, batch or regional pricing, or web search fees. There are no network calls. The defaults
+are Anthropic's list prices (USD per million tokens, from December 2026) for current Claude models, in
+`lib/config.js`; `kanban.config.json` replaces an entry, adds one, or removes one with `null`:
+
+```json
+{
+  "usage": {
+    "currency": "USD",
+    "prices": {
+      "claude-opus-5-5":  { "input": 4, "output": 20, "cache_read": 0.2, "cache_write": 5, "cache_write_1h": 8, "fast": 2 },
+      "claude-haiku-5-5": { "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write": 0.125, "cache_write_1h": 0.2,
+                            "long": { "input": 0.5, "output": 2.5, "cache_read": 0.05, "cache_write": 0.625, "cache_write_1h": 1 } },
+      "my-model": { "input": 1, "output": 5 }
+    }
+  }
+}
+```
+
+- `input`, `output`: per million tokens, required. `cache_read`, `cache_write` (the five-minute cache) and
+  `cache_write_1h` default to 0.1×, 1.25× and 2× `input`. The transcript says which cache each write went to.
+- `fast` multiplies the whole call's cost for calls made in fast mode; `long` replaces rates for calls whose
+  prompt (input, cache reads and writes) is over 100,000 tokens.
+- A model id matches its own entry, or the longest entry it starts with at a `-`, `.`, `@`, `:`, `[` or
+  `_` (`claude-opus-5-5-20270101` is costed as `claude-opus-5-5`); a provider prefix
+  (`us.anthropic.claude-…`) is looked past. A model with no entry is counted, flagged, and left out of
+  the cost.
+
+| Model | Input | Output | Cache read | Cache write (5 min) | Cache write (1 h) | Notes |
+|---|---|---|---|---|---|---|
+| claude-fable-5-2, claude-mythos-5-2 | 8 | 40 | 0.20 | 10 | 16 | fast ×2 |
+| claude-fable-5-1, claude-mythos-5-1 | 10 | 50 | 0.25 | 12.50 | 20 | |
+| claude-fable-5, claude-mythos-5 | 10 | 50 | 1 | 12.50 | 20 | |
+| claude-opus-5-5 | 4 | 20 | 0.20 | 5 | 8 | fast ×2 |
+| claude-opus-5 | 5 | 25 | 0.50 | 6.25 | 10 | fast ×2 |
+| claude-opus-4-8, 4-7, 4-6, 4-5 | 5 | 25 | 0.50 | 6.25 | 10 | |
+| claude-opus-4-1 | 15 | 75 | 1.50 | 18.75 | 30 | |
+| claude-sonnet-5-5 | 2 | 10 | 0.10 | 2.50 | 4 | |
+| claude-sonnet-5 | 2 | 10 | 0.20 | 2.50 | 4 | |
+| claude-sonnet-4-6, 4-5 | 3 | 15 | 0.30 | 3.75 | 6 | |
+| claude-haiku-5-5 | 0.10 | 0.50 | 0.01 | 0.125 | 0.20 | over 100k prompt: 0.50 / 2.50 / 0.05 / 0.625 / 1 |
+| claude-haiku-4-5 | 1 | 5 | 0.10 | 1.25 | 2 | |
+
+Endpoints: `GET /api/usage?since=today|7d|30d|24h|all|<date>&tz=<minutes>` and `GET /api/tasks/:id/usage`
+(all time unless `since`), both returning `{ period, currency, estimate, totals, orchestrator, models,
+model_order, tasks, sessions, series, unpriced }`. Each total has `calls`, `input`, `output`, `cache_read`,
+`cache_write` (of which `cache_write_1h`), `tokens` (all four kinds), `cost` and `unpriced` (tokens without
+a price).
 
 ## Agents and terminals
 

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="flow.css">
     <link rel="stylesheet" href="chat.css">
+    <link rel="stylesheet" href="usage.css">
 </head>
 <body>
     <header class="topbar">
@@ -20,6 +21,7 @@
         </div>
         <button id="attention" class="attention" hidden title="Agents that need you"></button>
         <button id="flow-btn" aria-pressed="false" title="How work flows: cumulative flow, cycle times, throughput, stuck tasks">Flow</button>
+        <button id="usage-btn" aria-pressed="false" title="Tokens the agents used and what they cost, by task, session and model">Usage</button>
         <button id="sessions-btn" title="Agent sessions">Sessions <span id="sessions-count" class="count-badge"></span></button>
         <button id="new-task" class="primary" title="New task (n)">New task</button>
         <span id="live" class="live" title="Live updates"></span>
@@ -54,6 +56,20 @@
             </div>
             <div id="flow-body" class="flow-body"><p class="flow-empty">Loading…</p></div>
             <div id="flow-tip" class="flow-tip" role="tooltip" hidden></div>
+        </main>
+
+        <main id="usage" class="flow usage view" aria-label="Usage" hidden>
+            <div class="flow-filters">
+                <strong>Usage</strong>
+                <select id="usage-since" aria-label="Period">
+                    <option value="today">Today</option>
+                    <option value="7d" selected>Last 7 days</option>
+                    <option value="30d">Last 30 days</option>
+                    <option value="all">All time</option>
+                </select>
+            </div>
+            <div id="usage-body" class="flow-body"><p class="flow-empty">Loading…</p></div>
+            <div id="usage-tip" class="flow-tip" role="tooltip" hidden></div>
         </main>
 
         <!-- The orchestrator tray: a full-height panel on either side. Collapsed or popped out, it is a slim rail. -->
@@ -172,6 +188,10 @@
                 <summary>Timeline</summary>
                 <div id="d-timeline"></div>
             </details>
+            <details id="d-usage-box" class="history usage-box">
+                <summary>Usage <span id="d-usage-sum" class="usage-sum"></span></summary>
+                <div id="d-usage" class="usage"></div>
+            </details>
             <div class="drawer-foot">
                 <span id="d-dates" class="dates"></span>
                 <button id="d-archive"></button>
@@ -190,5 +210,6 @@
     <script src="panes.js"></script>
     <script src="app.js"></script>
     <script src="flow.js"></script>
+    <script src="usage.js"></script>
 </body>
 </html>
