@@ -15,6 +15,9 @@
         activity: [],       // the open task's events
         taskTerm: null,     // the drawer's terminal, attached to the open task's session
         dockTerm: null,     // the orchestrator's terminal
+        taskChat: null,     // the drawer's chat view of the open task's session
+        dockChat: null,     // the orchestrator's chat view
+        viewOverride: {},   // pane -> { session, view }: the terminal shown for a moment, to answer a prompt
         changes: null,      // the drawer's Changes view
     };
 
@@ -372,6 +375,7 @@
         state.task = null;
         state.dirty = false;
         if (state.taskTerm) state.taskTerm.dispose();
+        if (state.taskChat) state.taskChat.show(false);
         $('#drawer').hidden = true;
         $('#drawer').classList.remove('wide', 'full', 'compact', 'popped');
         history.replaceState(null, '', location.pathname + location.search);
@@ -610,11 +614,62 @@
         sessionAction(s, 'kill', { worktree: 'keep' });
     }
 
+    // Each pane shows its session as a chat or as its terminal (web/chat.js). The choice is remembered; the
+    // waiting banner's jump to the terminal lasts until the user picks again, or another session shows.
+    function paneView(pane, s) {
+        if (!s) return 'terminal';
+        const o = state.viewOverride[pane];
+        if (o && o.session === s.id) return o.view;
+        return window.KanbanChat.viewFor(s, state.caps);
+    }
+
+    function pickView(pane, s, view) {
+        delete state.viewOverride[pane];
+        window.KanbanChat.rememberView(s, state.caps, view);
+        if (pane === 'task') renderAgent(); else renderDock();
+        focusPane(pane);
+    }
+
+    function focusPane(pane) {
+        const [term, chat] = pane === 'task' ? [state.taskTerm, state.taskChat] : [state.dockTerm, state.dockChat];
+        setTimeout(() => {
+            if (chat && chat.visible) chat.focus();
+            else if (term) term.focus();
+        }, 50);
+    }
+
+    function showTerminal(pane) {
+        const s = pane === 'task' ? state.task && state.task.session : orchestrator();
+        if (!s) return;
+        state.viewOverride[pane] = { session: s.id, view: 'terminal' };
+        if (pane === 'task') renderAgent(); else renderDock();
+        focusPane(pane);
+    }
+
+    // The chat in a pane, showing s, or hidden when s is null. Returns whether it is showing.
+    function renderChat(pane, s, host) {
+        const key = pane === 'task' ? 'taskChat' : 'dockChat';
+        if (!s) {
+            if (state[key]) state[key].show(false);
+            return false;
+        }
+        state[key] = state[key] || new window.KanbanChat.Chat(host, { onTerminal: () => showTerminal(pane), onError: fail });
+        state[key].open(s);
+        state[key].show(true);
+        return true;
+    }
+
+    function renderToggle(pane, slot, s) {
+        slot.hidden = !s;
+        if (s) window.KanbanChat.renderToggle(slot, paneView(pane, s), view => pickView(pane, s, view));
+    }
+
     // The drawer's Agent tab: start an agent on the task, or watch and drive the one that is there.
     function renderAgent() {
         const t = state.task;
         if (!t || state.tab !== 'agent' || drawerPopped()) {
             if (state.taskTerm && (state.tab !== 'agent' || drawerPopped())) state.taskTerm.dispose();
+            if (state.taskChat) state.taskChat.show(false);
             return;
         }
         const s = t.session;
@@ -634,6 +689,13 @@
             s.worktree ? `<span>worktree <code class="copy" data-copy="${esc(s.worktree)}" title="Click to copy">${esc(s.worktree)}</code></span>` : '',
         ].filter(Boolean).join('') : '';
 
+        renderToggle('task', $('#d-agent-view'), s);
+        if (renderChat('task', paneView('task', s) === 'chat' ? s : null, $('#d-agent-body'))) {
+            if (state.taskTerm) state.taskTerm.dispose();
+            $('#d-term').hidden = true;
+            $('#d-agent-empty').hidden = true;
+            return;
+        }
         const canView = s && s.status !== 'lost' && state.caps && state.caps.terminals;
         $('#d-agent-empty').hidden = !!canView;
         $('#d-agent-empty').textContent = problem || (s ? (s.status === 'lost' ? 'This session\'s terminal is gone. Resume it, or start a new agent.' : '')
@@ -672,6 +734,13 @@
         $('#dock-nudge').hidden = !live;
         $('#dock-stop').hidden = !live;
         const open = !collapsed && !popped && (!POP || POP === 'orchestrator');
+        renderToggle('orchestrator', $('#dock-view'), s);
+        if (renderChat('orchestrator', open && paneView('orchestrator', s) === 'chat' ? s : null, $('#dock-body'))) {
+            if (state.dockTerm) state.dockTerm.dispose();
+            $('#dock-term').hidden = true;
+            $('#dock-empty').hidden = true;
+            return;
+        }
         const canView = s && s.status !== 'lost' && state.caps && state.caps.terminals;
         $('#dock-empty').hidden = !!canView;
         $('#dock-empty').textContent = problem || 'The orchestrator is an agent that plans the board, starts agents on tasks and answers them. Start one to talk to it here.';
@@ -696,7 +765,7 @@
         $('#dock-toggle').setAttribute('aria-expanded', String(!collapsed));
         store('dock-collapsed', collapsed ? '1' : '');
         renderDock();
-        if (!collapsed && state.dockTerm) setTimeout(() => state.dockTerm.focus(), 50);
+        if (!collapsed) focusPane('orchestrator');
     }
 
     // Which side of the board the tray is on; the arrows point the way it collapses and opens.
@@ -1066,7 +1135,10 @@
             heard = Date.now();
             retryDelay = 1000;
             live(true, 'Live: following the board, its files and its agents');
-            if (opened) loadBoard().then(refreshTask).catch(fail);
+            if (opened) {
+                loadBoard().then(refreshTask).catch(fail);
+                [state.taskChat, state.dockChat].forEach(c => c && c.refresh());
+            }
             opened = true;
         };
         mine.onerror = () => {
@@ -1078,6 +1150,13 @@
             retryDelay = Math.min(retryDelay * 2, 30000);
         };
         mine.addEventListener('ping', () => { heard = Date.now(); });
+        // A session's transcript has grown: its chat, if one shows it, asks for what is new.
+        mine.addEventListener('transcript', msg => {
+            heard = Date.now();
+            let e;
+            try { e = JSON.parse(msg.data); } catch { return; }
+            [state.taskChat, state.dockChat].forEach(c => c && c.notify(e));
+        });
         mine.addEventListener('change', () => {
             heard = Date.now();
             clearTimeout(pending);
