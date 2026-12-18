@@ -164,6 +164,37 @@ node kanban.js serve --open
 Sessions run in tmux on a server of their own (`tmux -L kanban-<hash>`), so they keep running when the
 board's server stops. `kanban session attach <name>` opens one in your terminal.
 
+### Transcripts
+
+What a session said is read from the tool's own transcript rather than its screen. Claude Code keeps each
+conversation as JSONL under `~/.claude/projects/` (`CLAUDE_CONFIG_DIR` if set); the session's hooks record
+where (a `/clear` starts a new file, and both are kept in order), and before they have run it is found
+from the session's Claude session id and folder. The tracker keeps no copy: the file is read on demand,
+so a transcript that `~/.claude` cleanup removes is gone.
+
+```sh
+kanban session log t12-claude              # the last 30 messages: prompts, answers, a line per tool call
+kanban session log t12-claude --since 140  # what came after message 140 (--all for everything)
+kanban session log t12-claude --follow     # keep printing; a tool call once its result is in
+kanban session log t12-claude --json       # the normalised messages, with token usage
+```
+
+Each message is `{ seq, at, role, text, kind?, tool?, usage?, sidechain? }`: `role` is `user`,
+`assistant`, `tool` (one message per call: `tool.name`, `tool.input` in a few words, `tool.result` once it
+is in, `tool.error`, `tool.pending`) or `system` (`kind` says which: `hook` for board events the hooks
+delivered, `command` for a slash command, `compact` and `compact_summary` for a compaction, `clear` between
+conversations, `error`, `meta`, `recap`, `info`). `usage` (`model`, `input`, `output`, `cache_read`,
+`cache_write` tokens) is on the first message of each API call. Compaction shows its marker and summary;
+the messages before it stay. A subagent's work is the one tool call that started it (older Claude Code
+versions wrote it inline as a sidechain: `--sidechains` shows it). A tool without a transcript (codex,
+shell) shows its terminal's scrollback as one message.
+
+`GET /api/sessions/<id>/transcript?since=<seq>&last=<n>` returns `{ session, source, paths, messages, last,
+next }`; `source` is `claude`, `terminal` or `none`. `next` is the seq to ask from next time: it stays
+before a tool call still waiting for its result, so the call comes again, complete (replace messages by
+seq). While a page listens to `/api/events`, a live session's transcript growing is announced as
+`event: transcript` with `{ session, last, next }`.
+
 ### Reviewing an agent's changes
 
 A task's **Changes** tab shows what its branch changes, without switching worktrees: the branch against the
@@ -228,7 +259,8 @@ kanban inbox [--peek] [--wait 30]          # inside a session: what is new
 kanban subscribe board --types task.moved,message.
 kanban post 12 "Rebased on main; tests pass"   # a note on #12: its agent, the orchestrator, the board
 kanban send orchestrator "Need a decision on the API shape"
-kanban session peek t12-claude             # what is on an agent's screen
+kanban session log t12-claude              # what an agent said (see Transcripts)
+kanban session peek t12-claude             # what is on its screen: a permission prompt, a menu
 ```
 
 How events reach an agent: Claude Code sessions get hooks (`kanban hook …`) that add new events to its

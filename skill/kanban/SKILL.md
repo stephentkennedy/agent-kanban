@@ -183,9 +183,10 @@ says how to work with it. In short:
   `kanban inbox` to read them. `task.user_changed` means the user edited your task: re-read it.
 - `kanban post <n> "<text>"` adds a note to a task (the user and the orchestrator see it);
   `kanban send <session|orchestrator|task:N> "<text>"` messages one session.
-- The orchestrator (`role: orchestrator`) starts agents with `kanban session spawn <n>`, reads an
-  agent's screen with `kanban session peek <s>`, answers with `kanban session send <s> "<text>"`, and
-  lists who needs the user with `kanban session list --attention`.
+- The orchestrator (`role: orchestrator`) starts agents with `kanban session spawn <n>`, reads what an
+  agent said with `kanban session log <s>` (`--since <seq>`, `--last <n>`, `--json`), looks at its
+  screen with `kanban session peek <s>` only for a permission prompt or menu, answers with
+  `kanban session send <s> "<text>"`, and lists who needs the user with `kanban session list --attention`.
 
 An agent the board did not start can still say who it is: `KANBAN_ACTOR=agent:<name> kanban …` records
 its changes as its own instead of `cli`, and `kanban claim <n>` marks the task as in hand.

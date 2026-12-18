@@ -61,7 +61,10 @@ Sessions (each runs in tmux; a task session gets its own git worktree and branch
   kanban session spawn <task> [--profile <p>] [--force]
   kanban session spawn --orchestrator [--profile <p>]
   kanban session attach <s> [--ro]   Open it in this terminal (detach: close the terminal)
-  kanban session peek <s> [--lines <n>]   Print what is on its screen
+  kanban session log <s> [--since <seq>] [--last <n>] [--all] [--follow] [--json]
+                                     What it said: prompts, answers, a line per tool call
+                                     (the last 30 unless --since, --last or --all)
+  kanban session peek <s> [--lines <n>]   Print what is on its screen (permission prompts, menus)
   kanban session send <s> <text> [--no-enter]
   kanban session nudge <s>           Type the profile's reminder to check the inbox
   kanban session resume <s>
@@ -82,7 +85,8 @@ Housekeeping
   Changes are recorded as made by "cli", or by the session in KANBAN_SESSION, or by KANBAN_ACTOR.`;
 
 const BOOLEAN = new Set(['json', 'all', 'edit', 'open', 'keep-file', 'top', 'help', 'missing', 'stage', 'quiet',
-    'peek', 'follow', 'orchestrator', 'force', 'no-enter', 'attention', 'resume', 'ro', 'uncommitted']);
+    'peek', 'follow', 'orchestrator', 'force', 'no-enter', 'attention', 'resume', 'ro', 'uncommitted',
+    'sidechains']);
 
 function parseArgs(argv) {
     const pos = [], opts = {};
@@ -610,6 +614,8 @@ const commands = {
                 spawnSync(cmd, args, { stdio: 'inherit', env });
                 return;
             }
+            case 'log':
+                return sessionLog(store, store.sessionOf(need(ref, 'a session')), opts);
             case 'peek':
                 return console.log(sessions.peek(store, need(ref, 'a session'), { lines: opts.lines }));
             case 'send': {
@@ -633,6 +639,34 @@ const commands = {
         }
     },
 };
+
+// `kanban session log`: the conversation, read from the tool's transcript (or its terminal, for a tool that
+// keeps none). With --follow it waits for more, printing a tool call once its result is in.
+async function sessionLog(store, s, opts) {
+    const transcripts = require('./lib/transcripts');
+    const sessions = require('./lib/sessions');
+    const reader = new transcripts.Reader();
+    const scrollback = x => sessions.scrollback(store.home, x);
+    const last = opts.last !== undefined ? Number(opts.last) : opts.since !== undefined || opts.all ? undefined : 30;
+    const read = (since, n) => transcripts.forSession(store.sessionOf(s.id), { since, last: n, sidechains: opts.sidechains, reader, scrollback });
+    let out = read(opts.since, last);
+    if (opts.json && !opts.follow) return json(out);
+    if (out.source === 'none' && !opts.follow) return console.log(c.grey(`${s.name} has no transcript yet, and no terminal.`));
+    if (out.source === 'terminal' && !opts.json) console.log(c.grey(`${s.name} (${s.profile}) keeps no transcript; this is its terminal.`));
+    const print = list => list.forEach(m => console.log(opts.json ? JSON.stringify(m) : transcripts.format(m, c)));
+    // A terminal is only ever the screen as it is now.
+    if (!opts.follow || out.source === 'terminal') return print(out.messages);
+    // Following, a pending tool call waits until its result is in, so each message is printed once, complete.
+    let shown = out.next;
+    print(out.messages.filter(m => m.seq <= shown));
+    for (;;) {
+        await new Promise(r => setTimeout(r, 1000));
+        out = read(shown);
+        if (out.source !== 'claude') continue;
+        print(out.messages.filter(m => m.seq <= out.next));
+        shown = Math.max(shown, out.next);
+    }
+}
 
 function statusText(s) {
     const color = { busy: c.cyan, idle: c.yellow, waiting: c.red, exited: c.grey, lost: c.red, starting: c.grey }[s.status] || (x => x);

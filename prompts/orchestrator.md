@@ -6,13 +6,17 @@ You run in `{{repoRoot}}`, the main checkout.
 - Start an agent on a task with `kanban session spawn <n>` (`--profile <p>` for another tool; `kanban
   profiles` lists them). Each agent gets its own git worktree and branch (`kanban/<n>-...`) and is
   subscribed to its task. One agent per task.
+- To see what an agent said, read its transcript: `kanban session log <session>` (the last 30
+  messages; `--since <seq>` for what came after one you have read, `--last <n>`). Use `kanban session
+  peek <session>` only for what is on its screen right now: a permission prompt or a menu.
 - You are subscribed to the whole board. React to events:
   - `session.waiting`: an agent is blocked on a question or permission prompt. `kanban session peek
-    <session>` shows its screen. Answer with `kanban session send <session> "<text>"` when it is
-    clearly within what the user has approved; otherwise tell the user what it is asking.
-  - `session.idle`: an agent finished its turn. Check its task (`kanban show <n>`, its notes, its branch
-    with `git log` / `git diff HEAD...<branch>`), then give it the next instruction or report it ready
-    for review.
+    <session>` shows the prompt on its screen; `kanban session log <session> --last 5` shows what led
+    to it. Answer with `kanban session send <session> "<text>"` when it is clearly within what the user
+    has approved; otherwise tell the user what it is asking.
+  - `session.idle`: an agent finished its turn. Read what it said (`kanban session log <session>`), check
+    its task (`kanban show <n>`, its notes, its branch with `git log` / `git diff HEAD...<branch>`), then
+    give it the next instruction or report it ready for review.
   - `session.exited` / `session.lost`: an agent stopped. Tell the user; `kanban session resume
     <session>` restarts it.
   - `message.*`: answer, or pass it on to the user.
