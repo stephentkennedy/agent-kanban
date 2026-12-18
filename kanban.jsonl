@@ -1,7 +1,0 @@
-{"kanban":1,"note":"Generated from kanban.db; kanban reloads it when it changes. Tasks are in tasks/."}
-{"column":"backlog","label":"Backlog","kind":"queue","wip":null}
-{"column":"todo","label":"To do","kind":"queue","wip":null}
-{"column":"doing","label":"In progress","kind":"active","wip":3,"sort":"attention"}
-{"column":"review","label":"Review","kind":"active","wip":null,"sort":"attention"}
-{"column":"done","label":"Done","kind":"done","wip":null}
-{"id":1,"file":"another-tracker-s-kanban-home-overrides-the-copy-being-run.md","title":"Another tracker's KANBAN_HOME overrides the copy being run","status":"backlog","position":0,"priority":"high","type":"bug","tags":["cli","sessions"],"created":"2026-10-09T19:32:20.200Z","updated":"2026-10-09T19:32:20.201Z","history":[["2026-10-09T19:32:20.201Z","status",null,"backlog","cli"],["2026-10-09T19:32:20.201Z","tags","","cli, sessions","cli"]]}
