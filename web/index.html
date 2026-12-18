@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kanban</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="flow.css">
 </head>
 <body>
     <header class="topbar">
@@ -17,6 +18,7 @@
             <label class="toggle"><input id="show-archived" type="checkbox"> Archived</label>
         </div>
         <button id="attention" class="attention" hidden title="Agents that need you"></button>
+        <button id="flow-btn" aria-pressed="false" title="How work flows: cumulative flow, cycle times, throughput, stuck tasks">Flow</button>
         <button id="sessions-btn" title="Agent sessions">Sessions <span id="sessions-count" class="count-badge"></span></button>
         <button id="new-task" class="primary" title="New task (n)">New task</button>
         <span id="live" class="live" title="Live updates"></span>
@@ -33,6 +35,25 @@
 
     <div class="workspace">
         <main id="board" class="board" aria-label="Board"></main>
+
+        <main id="flow" class="flow view" aria-label="Flow" hidden>
+            <div class="flow-filters">
+                <strong>Flow</strong>
+                <select id="flow-days" aria-label="Period">
+                    <option value="7">Last 7 days</option>
+                    <option value="14">Last 14 days</option>
+                    <option value="30" selected>Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="180">Last 180 days</option>
+                    <option value="365">Last year</option>
+                    <option value="all">All time</option>
+                </select>
+                <select id="flow-type" aria-label="Filter by type"><option value="">All types</option></select>
+                <select id="flow-tag" aria-label="Filter by tag"><option value="">All tags</option></select>
+            </div>
+            <div id="flow-body" class="flow-body"><p class="flow-empty">Loading…</p></div>
+            <div id="flow-tip" class="flow-tip" role="tooltip" hidden></div>
+        </main>
 
         <section id="dock" class="dock" aria-label="Orchestrator">
             <div id="dock-handle" class="dock-handle" title="Drag to resize"></div>
@@ -118,6 +139,10 @@
             <summary>History</summary>
             <ol id="d-history"></ol>
         </details>
+        <details id="d-timeline-box" class="history timeline-box">
+            <summary>Timeline</summary>
+            <div id="d-timeline"></div>
+        </details>
         <div class="drawer-foot">
             <span id="d-dates" class="dates"></span>
             <button id="d-archive"></button>
@@ -131,5 +156,6 @@
     <script src="term.js"></script>
     <script src="changes.js"></script>
     <script src="app.js"></script>
+    <script src="flow.js"></script>
 </body>
 </html>
