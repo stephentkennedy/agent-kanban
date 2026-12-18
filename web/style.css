@@ -190,7 +190,11 @@ button.attention {
 
 /* ---------- board ---------- */
 
-.workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* The workspace is a row: [orchestrator tray] board view [drawer] [orchestrator tray], placed with order. A
+   board-level view (the board, or another view beside it) carries the class view and takes the room left. */
+.workspace { flex: 1; display: flex; min-height: 0; min-width: 0; }
+.workspace > .view { order: 1; flex: 1 1 0; min-width: 12rem; min-height: 0; }
+.workspace > .view[hidden] { display: none; }
 
 .board {
     flex: 1;
@@ -306,26 +310,56 @@ button.attention {
 .add-row button:hover { color: var(--text); border-color: var(--muted); }
 .add-row input { width: 100%; }
 
-/* ---------- orchestrator dock and terminals ---------- */
+/* ---------- orchestrator tray and terminals ---------- */
 
 .dock {
-    height: var(--dock-height, 34vh);
+    order: 4;
+    flex: 0 1 auto;
+    width: var(--dock-w, 30rem);
+    min-width: 16rem;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
     background: var(--surface);
-    flex: none;
     position: relative;
 }
-.dock.collapsed { height: auto; }
-.dock.collapsed .dock-body { display: none; }
-.dock-handle { position: absolute; top: -3px; left: 0; right: 0; height: 6px; cursor: ns-resize; z-index: 1; }
+.side-left > .dock { order: 0; border-left: none; border-right: 1px solid var(--border); }
+.tray-handle, .split-handle { width: 7px; cursor: col-resize; z-index: 3; touch-action: none; }
+.tray-handle { position: absolute; top: 0; bottom: 0; left: -4px; }
+.side-left > .dock .tray-handle { left: auto; right: -4px; }
+.split-handle { order: 2; flex: none; margin: 0 -4px 0 -3px; position: relative; }
+.drawer[hidden] + .split-handle, .drawer.full + .split-handle { display: none; }
+.tray-handle:hover, .split-handle:hover, .tray-handle:active, .split-handle:active { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing .term-host { pointer-events: none; }
+
 .dock-head, .agent-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.75rem; flex-wrap: wrap; }
 .dock-head strong { font-size: 0.85rem; }
-.dock-head button, .agent-head button, .dock-head select, .agent-head select { padding: 0.15rem 0.6rem; font-size: 0.8rem; }
+.dock-head button.icon { font-size: 1rem; padding: 0.1rem 0.3rem; }
+.dock-controls { padding-top: 0; }
+.dock-controls:not(:has(> :not([hidden]))) { display: none; }
+.dock-head button:not(.icon), .agent-head button, .dock-head select, .agent-head select { padding: 0.15rem 0.6rem; font-size: 0.8rem; }
 .dock-head [hidden], .agent-head [hidden] { display: none; }
+.dock-head .spacer, .agent-head .spacer, .drawer-head .spacer { flex: 1; }
 .dock-body { flex: 1; display: flex; min-height: 0; padding: 0 0.5rem 0.5rem; }
 
+/* Collapsed, or out in its own window, the tray is a rail. */
+.dock .rail { display: none; }
+.dock.collapsed, .dock.popped { width: 2.5rem; min-width: 0; flex: none; }
+.dock.collapsed > :not(.rail), .dock.popped > :not(.rail) { display: none; }
+.dock.collapsed .rail, .dock.popped .rail { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 0.5rem 0; height: 100%; }
+.dock.collapsed .rail { cursor: pointer; }
+.dock.collapsed .rail:hover { background: var(--surface-2); }
+.rail [hidden] { display: none; }
+.rail button.icon { font-size: 1rem; padding: 0.1rem 0.3rem; }
+.rail-label, .rail-popped { writing-mode: vertical-rl; white-space: nowrap; font-size: 0.8rem; }
+.rail-label { font-weight: 600; }
+.rail-popped { color: var(--muted); }
+.rail-status { display: flex; }
+.rail-badge { background: var(--s-waiting); color: #fff; border-radius: 999px; font-size: 0.7rem; font-weight: 700; padding: 0 0.4rem; }
+
+.pane-body { min-height: 0; min-width: 0; }
 .term-host { flex: 1; min-height: 0; min-width: 0; background: var(--term-bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 0 0 6px; overflow: hidden; }
 .term-host[hidden], .term-empty[hidden] { display: none; }
 .term-host .xterm { height: 100%; }
@@ -357,29 +391,52 @@ button.attention {
 /* ---------- drawer ---------- */
 
 .drawer {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(44rem, 100vw);
+    order: 3;
+    flex: 0 1 auto;
+    width: var(--drawer-w, 40rem);
+    min-width: 22rem;
+    min-height: 0;
     background: var(--surface);
     border-left: 1px solid var(--border);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 0.25);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     padding: 1rem 1.25rem;
     overflow-y: auto;
-    z-index: 10;
 }
 .drawer[hidden] { display: none; }
-.drawer.wide { width: min(64rem, 100vw); }
+.drawer.wide { width: var(--drawer-w-wide, 48rem); }
+/* The Changes tab wants every column it can get: the board view steps aside. */
+.drawer.full { flex: 1 1 auto; width: auto; }
+@media (min-width: 901px) { .workspace:has(> .drawer.full:not([hidden])) > .view { display: none; } }
 .drawer-head { display: flex; align-items: center; gap: 0.5rem; }
+.drawer-head button.icon[hidden] { display: none; }
+.drawer-head button.icon:not(#d-close) { font-size: 1rem; padding: 0.1rem 0.3rem; }
+.head-status { font-size: 0.8rem; padding: 0.15rem 0.4rem; flex: none; max-width: 10rem; }
+
+/* On the Agent tab the task's details fold away, so the conversation gets the height. */
+.drawer.compact { overflow: hidden; gap: 0.5rem; padding: 0.6rem 0.9rem 0.75rem; }
+.drawer.compact > .meta, .drawer.compact > .file-row, .drawer.compact > .history, .drawer.compact > .drawer-foot { display: none; }
+.drawer.compact .title-input { font-size: 1rem; }
+.drawer.compact .agent-pane { flex: 1; min-height: 0; }
+.drawer.compact .agent-pane .pane-body { flex: 1; height: auto; }
+.drawer.compact .agent-info { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+.drawer.compact .agent-info > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.drawer.compact .agent-info > .reason { flex: none; max-width: 50%; }
+
+/* The task is out in a window of its own. */
+.drawer.popped > :not(.drawer-head):not(.popped-note) { display: none; }
+.drawer.popped .drawer-head > :is(.head-status, #d-expand, #d-popout) { display: none; }
+.popped-note { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; color: var(--muted); }
+.popped-note[hidden] { display: none; }
+.popped-note p { flex: 1 0 100%; margin: 0 0 0.25rem; }
+.closed-note { margin: 2rem; color: var(--muted); text-align: center; }
 .title-input { flex: 1; font-size: 1.2rem; font-weight: 600; border-color: transparent; background: none; padding: 0.2rem 0.4rem; }
 .title-input:hover, .title-input:focus { border-color: var(--border); }
 
 .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem 0.75rem; }
 .meta label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; color: var(--muted); }
 .meta label > * { color: var(--text); }
-.meta .wide { grid-column: 1 / -1; }
 
 .file-row { display: flex; gap: 0.5rem; align-items: center; }
 .file-row code {
@@ -412,7 +469,7 @@ button.attention {
 .agent-pane { display: flex; flex-direction: column; gap: 0.5rem; flex: none; }
 .agent-pane[hidden] { display: none; }
 .agent-pane .agent-head { padding: 0; }
-.agent-pane .term-host, .agent-pane .term-empty { flex: none; height: max(20rem, 58vh); }
+.agent-pane .pane-body { display: flex; flex: none; height: max(20rem, 58vh); }
 .agent-info { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); }
 .agent-info:empty { display: none; }
 .agent-info code { font: 0.75rem var(--mono); }
@@ -477,7 +534,6 @@ button.attention {
 
 /* ---------- changes and reviews ---------- */
 
-.drawer.full { width: min(110rem, 100vw); }
 .changes-link {
     font-size: 0.7rem;
     padding: 0 0.45rem;
@@ -643,5 +699,42 @@ button.attention {
     .column { flex-basis: 85vw; }
     .meta { grid-template-columns: 1fr 1fr; }
     .drawer { padding: 0.75rem 1rem; }
-    .dock { height: var(--dock-height, 40vh); }
 }
+
+/* A narrow window has no room for trays side by side: the drawer and the open orchestrator tray lie over the
+   board, as overlays. The collapsed rail keeps its place. */
+@media (max-width: 900px) {
+    .drawer {
+        position: fixed;
+        inset: 0 0 0 auto;
+        width: min(44rem, 100vw);
+        min-width: 0;
+        z-index: 10;
+        box-shadow: -8px 0 24px rgb(0 0 0 / 0.25);
+    }
+    .drawer.wide, .drawer.full { width: 100vw; }
+    .split-handle { display: none; }
+    .dock:not(.collapsed):not(.popped) {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        width: min(var(--dock-w, 30rem), calc(100vw - 3rem));
+        z-index: 9;
+        box-shadow: -8px 0 24px rgb(0 0 0 / 0.25);
+    }
+    .side-left > .dock:not(.collapsed):not(.popped) { right: auto; left: 0; box-shadow: 8px 0 24px rgb(0 0 0 / 0.25); }
+}
+
+/* A pop-out window shows one pane, full window, and none of the board around it. */
+body.popout .topbar, body.popout .workspace > .view, body.popout .split-handle, body.popout .tray-handle { display: none; }
+body.pane-task > .workspace > .dock, body.pane-orchestrator > .workspace > .drawer { display: none; }
+body.popout > .workspace > .dock, body.popout > .workspace > .drawer {
+    position: static;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    border: none;
+    box-shadow: none;
+}
+body.popout #dock-toggle, body.popout #dock-side, body.popout #dock-popout, body.popout #d-popout, body.popout #d-close { display: none; }

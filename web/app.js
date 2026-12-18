@@ -20,6 +20,12 @@
 
     const LIVE = s => !!s && s.status !== 'exited' && s.status !== 'lost';
 
+    // In a pop-out window this page shows one pane, full window: 'orchestrator' or 'task:<n>' (web/panes.js).
+    const panes = window.KanbanPanes;
+    const POP = panes.self;
+    const taskKey = id => `task:${id}`;
+    if (POP) document.body.classList.add('popout', POP === 'orchestrator' ? 'pane-orchestrator' : 'pane-task');
+
     /* ---------- API ---------- */
 
     // Writes are always JSON: the server refuses anything else, so another site cannot post a form to it.
@@ -346,7 +352,7 @@
         }
         state.dirty = false;
         state.activity = [];
-        history.replaceState(null, '', `#${id}${state.tab === 'changes' ? '/changes' : ''}`);
+        history.replaceState(null, '', taskHash());
         renderDrawer({ reload: true });
         loadActivity();
         document.querySelectorAll('.card.selected').forEach(el => el.classList.remove('selected'));
@@ -354,14 +360,21 @@
         if (el) el.classList.add('selected');
     }
 
+    // The URL fragment for the open task: #<id>, or #<id>/<tab> for the Changes and Agent tabs.
+    function taskHash() {
+        const tab = ['changes', 'agent'].includes(state.tab) ? `/${state.tab}` : '';
+        return `#${state.task.id}${tab}`;
+    }
+
     function closeDrawer() {
         if (state.dirty && !confirm('Discard unsaved edits?')) return;
+        if (POP) return panes.leave('The task is closed.');
         state.task = null;
         state.dirty = false;
         if (state.taskTerm) state.taskTerm.dispose();
         $('#drawer').hidden = true;
-        $('#drawer').classList.remove('wide', 'full');
-        history.replaceState(null, '', location.pathname);
+        $('#drawer').classList.remove('wide', 'full', 'compact', 'popped');
+        history.replaceState(null, '', location.pathname + location.search);
         document.querySelectorAll('.card.selected').forEach(el => el.classList.remove('selected'));
     }
 
@@ -375,6 +388,7 @@
         } catch (e) {
             if (e.status === 404) {
                 state.dirty = false;
+                if (POP) return panes.leave('That task was deleted.');
                 closeDrawer();
                 toast('That task was deleted.');
             }
@@ -412,6 +426,8 @@
         const t = state.task;
         const b = state.board;
         $('#drawer').hidden = false;
+        $('#drawer').classList.toggle('popped', drawerPopped());
+        $('#d-popped').hidden = !drawerPopped();
         $('#d-id').textContent = `#${t.id}`;
         if (document.activeElement !== $('#d-title')) $('#d-title').value = t.title;
         const options = (values, current, label = v => v) =>
@@ -452,6 +468,12 @@
         setTab(state.tab, { reload });
         renderActivity();
         if (window.flowView) window.flowView.timeline(t.id);
+        if (POP) document.title = `#${t.id} ${t.title} · ${boardTitle()}`;
+    }
+
+    // The open task is out in a window of its own: the drawer only says so.
+    function drawerPopped() {
+        return !POP && !!state.task && panes.isPopped(taskKey(state.task.id));
     }
 
     // reload: the Changes tab loads the branch again (it does when it is chosen, or a task is opened on it).
@@ -465,7 +487,14 @@
         $('#d-changes').hidden = tab !== 'changes';
         $('#drawer').classList.toggle('wide', tab === 'agent');
         $('#drawer').classList.toggle('full', tab === 'changes');
-        if (state.task) history.replaceState(null, '', `#${state.task.id}${tab === 'changes' ? '/changes' : ''}`);
+        // A conversation gets the drawer's height: the task's details fold into the one-line head.
+        const talk = tab === 'agent';
+        $('#drawer').classList.toggle('compact', talk && !state.details);
+        $('#d-expand').hidden = !talk;
+        $('#d-expand').setAttribute('aria-expanded', String(!!state.details));
+        $('#d-expand').textContent = state.details ? '⌃' : '⌄';
+        $('#d-expand').title = state.details ? 'Hide the task\'s details' : 'Show the task\'s details';
+        if (state.task) history.replaceState(null, '', taskHash());
         if (tab === 'edit') $('#d-body').focus();
         renderAgent();
         renderChanges({ reload: reload || switched });
@@ -473,7 +502,7 @@
 
     function renderChanges({ reload = false } = {}) {
         const t = state.task;
-        if (!t || state.tab !== 'changes') return;
+        if (!t || state.tab !== 'changes' || drawerPopped()) return;
         state.changes = state.changes || new window.KanbanChanges.View($('#d-changes'), {
             api, toast, fail, onSent: () => loadActivity(),
         });
@@ -584,8 +613,8 @@
     // The drawer's Agent tab: start an agent on the task, or watch and drive the one that is there.
     function renderAgent() {
         const t = state.task;
-        if (!t || state.tab !== 'agent') {
-            if (state.taskTerm && state.tab !== 'agent') state.taskTerm.dispose();
+        if (!t || state.tab !== 'agent' || drawerPopped()) {
+            if (state.taskTerm && (state.tab !== 'agent' || drawerPopped())) state.taskTerm.dispose();
             return;
         }
         const s = t.session;
@@ -618,19 +647,31 @@
         state.taskTerm.open(s.id).catch(fail);
     }
 
-    // The orchestrator dock at the bottom of the board.
+    // The orchestrator tray, on a side of the board. Collapsed, or popped out into its own window, it is a rail
+    // that still shows the orchestrator's status and whether it needs the user.
     function renderDock() {
         const s = orchestrator();
         const live = LIVE(s);
         const problem = capsProblem();
+        const popped = !POP && panes.isPopped('orchestrator');
+        const collapsed = !POP && $('#dock').classList.contains('collapsed');
+        $('#dock').classList.toggle('popped', popped);
         $('#dock-status').innerHTML = s ? statusTag(s) : '';
+        $('#rail-status').innerHTML = s ? `<i class="dot" data-status="${esc(s.status)}"></i>` : '';
+        $('#rail-status').title = s ? statusLabel(s) : 'Not started';
+        $('#rail-badge').hidden = !(s && s.attention > 0);
+        $('#rail-badge').title = s && s.attention > 0 ? `The orchestrator needs you${s.status_reason ? ': ' + s.status_reason : ''}` : '';
+        $('#rail-open').hidden = popped;
+        $('#rail-popped').hidden = !popped;
+        $('#rail-focus').hidden = !popped;
+        $('#rail-dock').hidden = !popped;
         $('#dock-profile').hidden = live;
         $('#dock-start').hidden = live;
         $('#dock-start').disabled = !(state.caps && state.caps.tmuxOk);
         $('#dock-resume').hidden = !s || live;
         $('#dock-nudge').hidden = !live;
         $('#dock-stop').hidden = !live;
-        const open = !$('#dock').classList.contains('collapsed');
+        const open = !collapsed && !popped && (!POP || POP === 'orchestrator');
         const canView = s && s.status !== 'lost' && state.caps && state.caps.terminals;
         $('#dock-empty').hidden = !!canView;
         $('#dock-empty').textContent = problem || 'The orchestrator is an agent that plans the board, starts agents on tasks and answers them. Start one to talk to it here.';
@@ -643,14 +684,99 @@
         state.dockTerm.open(s.id).catch(fail);
     }
 
+    // Shows or hides the tray (force true shows it). A popped-out tray is in its window: that window comes forward.
     function toggleDock(force) {
+        if (POP) return;
+        if (panes.isPopped('orchestrator')) {
+            if (force !== false && !panes.focus('orchestrator')) toast('The orchestrator is in another window.');
+            return;
+        }
         const collapsed = force !== undefined ? !force : !$('#dock').classList.contains('collapsed');
         $('#dock').classList.toggle('collapsed', collapsed);
-        $('#dock-toggle').textContent = collapsed ? '▸' : '▾';
         $('#dock-toggle').setAttribute('aria-expanded', String(!collapsed));
         store('dock-collapsed', collapsed ? '1' : '');
         renderDock();
         if (!collapsed && state.dockTerm) setTimeout(() => state.dockTerm.focus(), 50);
+    }
+
+    // Which side of the board the tray is on; the arrows point the way it collapses and opens.
+    function setDockSide(side) {
+        const left = side === 'left';
+        $('.workspace').classList.toggle('side-left', left);
+        $('#dock-toggle').textContent = left ? '◂' : '▸';
+        $('#rail-open').textContent = left ? '▸' : '◂';
+        $('#dock-side').title = `Move to the ${left ? 'right' : 'left'} side`;
+        store('dock-side', left ? 'left' : '');
+    }
+
+    function popOutDock() {
+        if (!panes.supported) return toast('This browser cannot keep a popped-out pane in step with the board.', true);
+        if (!panes.popOut('orchestrator', '/?pane=orchestrator')) return toast('The browser blocked the new window; allow pop-ups for the board.', true);
+        renderDock();
+    }
+
+    function popOutTask() {
+        const t = state.task;
+        if (!t) return;
+        if (state.dirty) return toast('Save or revert the editor first.', true);
+        if (!panes.supported) return toast('This browser cannot keep a popped-out pane in step with the board.', true);
+        if (!panes.popOut(taskKey(t.id), `/?pane=task&task=${t.id}${taskHash()}`)) {
+            return toast('The browser blocked the new window; allow pop-ups for the board.', true);
+        }
+        closeDrawer();
+    }
+
+    // A pane went out into its own window or came back (from either window, or because its window closed).
+    function paneChanged(key, out, info) {
+        if (key === 'orchestrator') {
+            if (!out) {
+                $('#dock').classList.remove('collapsed');
+                store('dock-collapsed', '');
+                $('#dock-toggle').setAttribute('aria-expanded', 'true');
+            }
+            return renderDock();
+        }
+        const id = Number(key.slice(5));
+        if (state.task && state.task.id === id) return renderDrawer({ keepEditor: state.dirty, reload: !out });
+        // A task window that was closed or docked comes back into an empty drawer; a gone or lost one does not.
+        if (!out && !state.task && (info.docked || info.closed) && !info.gone) openTask(id, info.tab);
+    }
+
+    // Drag a tray's inner edge to resize it. The width is kept per tray (and per drawer kind) in localStorage.
+    function resizable(handle, el, { grows, prop, min }) {
+        handle.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            const dir = grows();    // +1: dragging right widens it; -1: dragging left does
+            const start = e.clientX;
+            const width = el.getBoundingClientRect().width;
+            const overlay = getComputedStyle(el).position === 'fixed';
+            const shown = [...$('.workspace').children].filter(c => c !== el && c !== handle && c.offsetParent);
+            const others = shown.filter(c => !c.classList.contains('view')).reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+            // The board keeps its minimum width: past it, flex would squeeze the other tray instead.
+            const view = shown.find(c => c.classList.contains('view'));
+            const room = view ? parseFloat(getComputedStyle(view).minWidth) || 0 : 0;
+            const max = overlay ? window.innerWidth - 48 : $('.workspace').clientWidth - others - room;
+            const key = prop();
+            handle.setPointerCapture(e.pointerId);
+            document.body.classList.add('resizing');
+            const move = ev => {
+                const w = Math.round(Math.max(min, Math.min(max, width + dir * (ev.clientX - start))));
+                el.style.setProperty(key, `${w}px`);
+            };
+            const up = () => {
+                handle.removeEventListener('pointermove', move);
+                handle.removeEventListener('pointerup', up);
+                handle.removeEventListener('pointercancel', up);
+                document.body.classList.remove('resizing');
+                store(key.slice(2), el.style.getPropertyValue(key));
+                if (state.dockTerm) state.dockTerm.refit();
+                if (state.taskTerm) state.taskTerm.refit();
+            };
+            handle.addEventListener('pointermove', move);
+            handle.addEventListener('pointerup', up);
+            handle.addEventListener('pointercancel', up);
+        });
     }
 
     function store(key, value) {
@@ -671,8 +797,8 @@
         $('#sessions-count').textContent = live.length || '';
         $('#attention').hidden = !needy.length;
         $('#attention').textContent = `${needy.length} need${needy.length === 1 ? 's' : ''} you`;
-        const title = state.caps && state.caps.name ? `${state.caps.name} · Kanban` : 'Kanban';
-        document.title = needy.length ? `(${needy.length}) ${title}` : title;
+        const title = POP === 'orchestrator' ? `Orchestrator · ${boardTitle()}` : boardTitle();
+        if (!POP || POP === 'orchestrator') document.title = needy.length ? `(${needy.length}) ${title}` : title;
         const order = (a, b) => (a.attention || 9) - (b.attention || 9) || (LIVE(b) - LIVE(a)) || b.id - a.id;
         $('#sessions-list').innerHTML = all.slice().sort(order).map(s => `
             <li data-id="${s.id}">
@@ -686,6 +812,10 @@
         if (state.tab === 'agent') renderAgent();
     }
 
+    function boardTitle() {
+        return state.caps && state.caps.name ? `${state.caps.name} · Kanban` : 'Kanban';
+    }
+
     function showSession(s) {
         $('#sessions-pop').hidden = true;
         if (s.role === 'orchestrator') return toggleDock(true);
@@ -697,10 +827,10 @@
     function announceWaiting(e) {
         const s = { id: e.session_id, name: e.payload.name, role: e.payload.role, task_id: e.task_id };
         const text = `${e.payload.name} needs input${e.payload.reason ? ': ' + e.payload.reason : ''}`;
-        toast(text, false, () => showSession(s));
+        toast(text, false, POP ? null : () => showSession(s));
         if ($('#notify').checked && window.Notification && Notification.permission === 'granted' && document.hidden) {
             const n = new Notification('Kanban', { body: text, tag: `session-${e.session_id}` });
-            n.onclick = () => { window.focus(); showSession(s); };
+            n.onclick = () => { window.focus(); if (!POP) showSession(s); };
         }
     }
 
@@ -793,6 +923,8 @@
         if ((e.ctrlKey || e.metaKey) && e.key === 's' && state.task && state.tab === 'edit') {
             e.preventDefault();
             save();
+        } else if (POP) {
+            // A pop-out has no board: no closing the drawer, no search or new task.
         } else if (e.key === 'Escape' && !typing && state.task) {
             closeDrawer();
         } else if (e.key === 'Escape' && e.target.id === 'd-body') {
@@ -835,34 +967,56 @@
     });
 
     $('#dock-toggle').addEventListener('click', () => toggleDock());
+    $('#rail-open').addEventListener('click', e => { e.stopPropagation(); toggleDock(true); });
+    $('#dock').addEventListener('click', e => {
+        // Anywhere on the collapsed rail opens the tray.
+        if ($('#dock').classList.contains('collapsed') && !$('#dock').classList.contains('popped') && e.target.closest('.rail')) toggleDock(true);
+    });
+    $('#rail-focus').addEventListener('click', () => { if (!panes.focus('orchestrator')) toast('Could not find its window.'); });
+    $('#rail-dock').addEventListener('click', () => panes.bringBack('orchestrator'));
+    $('#dock-side').addEventListener('click', () => setDockSide($('.workspace').classList.contains('side-left') ? 'right' : 'left'));
+    $('#dock-popout').addEventListener('click', popOutDock);
+    $('#dock-dock').addEventListener('click', () => panes.dock());
     $('#dock-start').addEventListener('click', () => startSession({ role: 'orchestrator', profile: $('#dock-profile').value }));
     $('#dock-resume').addEventListener('click', () => sessionAction(orchestrator(), 'resume'));
     $('#dock-nudge').addEventListener('click', async () => { if (await sessionAction(orchestrator(), 'nudge')) toast('Nudged'); });
     $('#dock-stop').addEventListener('click', () => stopSession(orchestrator()));
-    $('#dock-handle').addEventListener('pointerdown', e => {
-        e.preventDefault();
-        const dock = $('#dock');
-        const start = e.clientY, height = dock.getBoundingClientRect().height;
-        const move = ev => {
-            const h = Math.max(120, Math.min(window.innerHeight - 160, height + start - ev.clientY));
-            dock.style.setProperty('--dock-height', `${h}px`);
-        };
-        const up = () => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', up);
-            store('dock-height', dock.style.getPropertyValue('--dock-height'));
-            if (state.dockTerm) state.dockTerm.refit();
-        };
-        if ($('#dock').classList.contains('collapsed')) toggleDock(true);
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', up);
+
+    $('#d-expand').addEventListener('click', () => {
+        state.details = !state.details;
+        store('drawer-details', state.details ? '1' : '');
+        setTab(state.tab);
     });
-    if (store('dock-height')) $('#dock').style.setProperty('--dock-height', store('dock-height'));
-    if (store('dock-collapsed')) {
+    $('#d-popout').addEventListener('click', popOutTask);
+    $('#d-dock').addEventListener('click', () => panes.dock({ tab: state.tab }));
+    $('#d-popped-focus').addEventListener('click', () => {
+        if (state.task && !panes.focus(taskKey(state.task.id))) toast('Could not find its window.');
+    });
+    $('#d-popped-dock').addEventListener('click', () => { if (state.task) panes.bringBack(taskKey(state.task.id)); });
+
+    // Sizes, side and collapsed state, as they were left. (The bottom dock's old height key is not used now.)
+    resizable($('#dock-handle'), $('#dock'), {
+        grows: () => $('.workspace').classList.contains('side-left') ? 1 : -1, prop: () => '--dock-w', min: 256,
+    });
+    resizable($('#drawer-handle'), $('#drawer'), {
+        grows: () => -1, prop: () => $('#drawer').classList.contains('wide') ? '--drawer-w-wide' : '--drawer-w', min: 352,
+    });
+    for (const [el, prop] of [['#dock', '--dock-w'], ['#drawer', '--drawer-w'], ['#drawer', '--drawer-w-wide']]) {
+        const v = store(prop.slice(2));
+        if (v) $(el).style.setProperty(prop, v);
+    }
+    setDockSide(store('dock-side') || 'right');
+    state.details = store('drawer-details') === '1';
+    if (store('dock-collapsed') && !POP) {
         $('#dock').classList.add('collapsed');
-        $('#dock-toggle').textContent = '▸';
         $('#dock-toggle').setAttribute('aria-expanded', 'false');
     }
+    if (POP) {
+        $('#dock-dock').hidden = POP !== 'orchestrator';
+        $('#d-dock').hidden = POP === 'orchestrator';
+        if (POP === 'orchestrator') document.title = 'Orchestrator · Kanban';
+    }
+    panes.onChange(paneChanged);
 
     async function openSessions() {
         const pop = $('#sessions-pop');
@@ -967,8 +1121,10 @@
     }).catch(fail);
     window.kanbanApp = { openTask };
     loadBoard().then(() => {
-        const [, id, tab] = location.hash.match(/^#(\d+)(?:\/(changes))?$/) || [];
-        if (id) openTask(Number(id), tab);
+        if (POP === 'orchestrator') return;
+        const [, id, tab] = location.hash.match(/^#(\d+)(?:\/(changes|agent))?$/) || [];
+        const task = POP ? panes.task : Number(id);
+        if (task) openTask(task, tab);
     }).catch(fail);
     connect();
 })();
