@@ -120,3 +120,21 @@ test('the server serves the docked page, which runs nothing of the board', async
     const js = await (await fetch(`${base}/docked.js`)).text();
     assert.doesNotMatch(js, /EventSource|WebSocket|BroadcastChannel|setInterval/);
 });
+
+test('the board and the docked page use the logo mark as their favicon, served as SVG', async t => {
+    const { store } = tracker(t);
+    const srv = serve(store, { port: 0 });
+    await new Promise(r => srv.once('listening', r));
+    t.after(() => new Promise(r => srv.close(r)));
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    for (const page of ['/', '/docked.html']) {
+        const html = await (await fetch(base + page)).text();
+        assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="logo-mark.svg">/);
+    }
+    for (const name of ['logo', 'logo-mark', 'logo-mono', 'logo-mark-mono']) {
+        const res = await fetch(`${base}/${name}.svg`);
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.headers.get('content-type'), 'image/svg+xml');
+        assert.match(await res.text(), /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" viewBox="0 0 \d+ \d+"/);
+    }
+});
