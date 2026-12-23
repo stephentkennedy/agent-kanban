@@ -77,5 +77,3 @@ body.settings-on .topbar .filters { visibility: hidden; }
 .pick span { display: inline-block; }
 .pick input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
 
-/* A full column on a board that blocks at WIP limits. */
-.column-head .count.full:not(.over) { color: var(--accent); font-weight: 600; }
