@@ -1,6 +1,5 @@
 /* The Flow view and the drawer's timeline. Columns take the categorical slots (--series-*, web/tokens.css) in board order. */
 #board[hidden], #flow[hidden] { display: none; }
-#flow-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 /* The board's filters do not apply to the Flow view, which has its own. */
 body.flow-on .topbar .filters { visibility: hidden; }
 
@@ -32,12 +31,8 @@ body.flow-on .topbar .filters { visibility: hidden; }
 .flow-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; min-width: 0; }
 .flow-card h2 { font-size: 0.95rem; margin: 0 0 0.5rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
 .flow-card h2 .sub { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.flow-card h2 .seg { margin-left: auto; }
 .flow-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
-.seg { margin-left: auto; display: inline-flex; }
-.seg button { padding: 0.15rem 0.6rem; font-size: 0.8rem; border-radius: 0; }
-.seg button:first-child { border-radius: 6px 0 0 6px; }
-.seg button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
-.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.4rem; }
 .legend span { display: inline-flex; align-items: center; }
@@ -82,7 +77,6 @@ svg.chart text.cap { fill: var(--text); }
 .flow tr.link:hover td, .flow li.link:hover { background: var(--surface-2); }
 .flow tr.over td { background: color-mix(in srgb, var(--warn) 9%, transparent); }
 .flow .tid { color: var(--muted); font-variant-numeric: tabular-nums; }
-.flow .badge { font-size: 0.7rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 0.3rem; color: var(--muted); }
 .flow-table { margin-top: 0.5rem; }
 .flow-table summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
 .flag-icon { color: var(--warn); }

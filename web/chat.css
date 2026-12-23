@@ -1,9 +1,6 @@
 /* The chat view of a session (web/chat.js) and its Chat | Terminal switch. */
 
-.view-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; flex: none; }
-.view-toggle button { border: none; border-radius: 0; background: none; padding: 0.15rem 0.6rem; font-size: 0.8rem; color: var(--muted); }
-.view-toggle button + button { border-left: 1px solid var(--border); }
-.view-toggle button[aria-pressed=true] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+/* .view-toggle is a segmented control: style.css. */
 
 .chat-host {
     flex: 1; min-height: 0; min-width: 0; position: relative;

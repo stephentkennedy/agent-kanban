@@ -1,6 +1,5 @@
 /* The Settings view. It also has the class "flow", so it scrolls and pads like the Flow and Usage views. */
 
-#settings-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 #settings[hidden] { display: none; }
 body.settings-on .topbar .filters { visibility: hidden; }
 @media (max-width: 900px) { #settings-btn span { display: none; } }
@@ -73,14 +72,9 @@ body.settings-on .topbar .filters { visibility: hidden; }
 .pref > div { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .pref > div .hint { max-width: 48rem; }
 .pref input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
-.pick { display: inline-flex; flex: none; }
-.pick label { cursor: pointer; }
+.pick label { cursor: pointer; display: inline-flex; }
 .pick input { position: absolute; opacity: 0; pointer-events: none; }
-.pick span { display: inline-block; padding: 0.2rem 0.7rem; font-size: 0.82rem; border: 1px solid var(--border); background: var(--surface-2); }
-.pick label + label span { border-left: none; }
-.pick label:first-child span { border-radius: 6px 0 0 6px; }
-.pick label:last-child span { border-radius: 0 6px 6px 0; }
-.pick input:checked + span { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pick span { display: inline-block; }
 .pick input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 1px; }
 
 /* A full column on a board that blocks at WIP limits. */

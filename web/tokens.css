@@ -92,6 +92,8 @@
     --led-waiting: #ff5a4e;
     --led-ended: #5f6b80;
     --led-ok: #2fbf2f;
+    --led-off-lens: #3a3d44;
+    --led-off-rim: #111317;
 
     /* The toast is dark glass in both themes. */
     --toast-hi: #3a4560;
