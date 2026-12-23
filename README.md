@@ -1,9 +1,34 @@
-# Kanban
+<p align="center">
+  <img src="web/logo.svg" alt="The D&amp;K&amp;D logo of stephkennedy.dev" width="220">
+</p>
 
-A feature tracker that lives in your repo. Each task is a markdown file in `tasks/`. You edit it however you
-like: in VS Code, from the CLI, or in the browser board. Each task's column, its place in that column,
-its priority, type, tags and history are stored in `kanban.db`, a SQLite file beside it. `kanban.db`
-is not committed. Its text form, `kanban.jsonl`, is (see [In git](#in-git)).
+<h1 align="center">Kanban</h1>
+
+<p align="center">
+  A feature tracker that lives in your repo, and a board for the agents that work on it.
+</p>
+
+Each task is a markdown file in `tasks/`. You edit it however you like: in VS Code, from the CLI, or in the
+browser board. From the same board you can start coding agents (Claude Code, Codex, or any terminal tool) on
+tasks, each in its own git worktree, talk to them, and review what they changed.
+
+![The board by day: five columns of cards, two of them ringed because their agents need you, and the orchestrator's chat in its tray](docs/screenshots/board-light.webp)
+
+![The same board at night](docs/screenshots/board-dark.webp)
+
+**Contents:** [Getting started](#getting-started) · [Tasks are files](#tasks-are-files) · [CLI](#cli) ·
+[Columns](#columns) · [The browser board](#the-browser-board) ([Settings](#settings), [Flow](#flow),
+[Usage](#usage), [Plan limits](#plan-limits), [Keyboard shortcuts](#keyboard-shortcuts)) ·
+[Agents and terminals](#agents-and-terminals) ([Trays and pop-outs](#trays-and-pop-outs),
+[Chat or terminal](#chat-or-terminal), [Reviewing changes](#reviewing-an-agents-changes),
+[Events](#events), [Profiles](#profiles-and-prompts), [Security and remote access](#security)) ·
+[In git](#in-git) · [Design](#design) · [Licence](#licence)
+
+## Getting started
+
+Each task's column, its place in that column, its priority, type, tags and history are stored in `kanban.db`, a
+SQLite file beside `tasks/`. `kanban.db` is not committed. Its text form, `kanban.jsonl`, is (see
+[In git](#in-git)).
 
 The tracker itself has no dependencies. It needs Node 22.13 or later, for the built-in `node:sqlite`.
 [Agents and terminals](#agents-and-terminals) need tmux 3.2 or later, and, for terminals in the browser,
@@ -15,6 +40,12 @@ node kanban.js git-setup        # once per clone: the pre-commit hook and the me
 node kanban.js                  # the board, in the terminal
 node kanban.js serve --open     # the board, in a browser at http://127.0.0.1:4477/
 ```
+
+To track a project of your own, copy this folder, without its `.git`, into the project's repository
+(`tools/kanban` is the usual place) and run the same commands there: the tasks and the board are kept in the copy,
+and committed with the project.
+`skill/kanban/` is a Claude Code skill that teaches an agent to use the board; copy it to `.claude/skills/kanban/`
+in the project.
 
 Run `npm link` once to get a `kanban` command that works from any directory. It always uses this
 checkout's tracker.
@@ -119,8 +150,8 @@ shared and committed):
 
 - **warn** (the default): going over a limit turns the column's count red on the board and prints a
   warning in the CLI. Nothing is refused.
-- **block**: a move or a new task into a column at its limit is refused, by the board, `kanban move`,
-  `start`, `done` and `add`, and by `kanban session spawn` for a task its agent could not then start. The
+- **block**: a column at its limit shows its count in amber, and a move or a new task into it is refused, by
+  the board, `kanban move`, `start`, `done` and `add`, and by `kanban session spawn` for a task its agent could not then start. The
   board asks whether to put it there anyway; the CLI takes `--force` (and a forced `session spawn` moves
   the task into the column itself). An agent is told to ask rather than force, and the refusal reaches the
   orchestrator as a `task.wip_blocked` event. Removing a column moves its tasks to the column you choose
@@ -134,18 +165,28 @@ kanban start 7 --force                   # past a full In progress
 
 ## The browser board
 
-`kanban serve [--port 4477] [--open]` listens on 127.0.0.1 only.
+`kanban serve [--port 4477] [--open]` listens on 127.0.0.1 only, unless you pass `--host` (see
+[Remote access](#remote-access)).
+
+The top bar has the search, the **Filter** button, how many agents need you, the plan limits, the **Flow**,
+**Usage** and **Settings** views, the list of sessions, **New task**, the keyboard shortcuts (**?**) and a light
+that is lit while the board is live. Clicking the current view's button again goes back to the board.
 
 - Drag cards between columns and within a column.
-- Click a card to open it. You can change status, priority, type and tags, and rename it from the title.
-  **Preview** renders the markdown, and you can tick its checkboxes. **Edit** edits the file itself, and
-  Ctrl+S saves.
+- **+ Add task** at the foot of a column adds a task there. **New task** adds one to the first column.
+- Click a card to open it in the drawer. You can change status, priority, type and tags, and rename it from the
+  title. **Preview** renders the markdown, and you can tick its checkboxes. **Edit** edits the file itself, and
+  Ctrl+S saves. **[Changes](#reviewing-an-agents-changes)** and **[Agent](#agents-and-terminals)** are for the
+  agent's work.
+- Below the tabs, the drawer has the task's **Activity** (with a box to post a note to its agent), **History**,
+  [**Timeline**](#flow) and [**Usage**](#usage), and buttons to archive or delete it.
 - **Open file** runs `$KANBAN_OPEN` on the task file, for example `KANBAN_OPEN=code kanban serve`.
   Without it, the desktop's default handler opens the file.
-- Filter by search text, type, priority or tag. Clicking a tag on a card filters by it. Keyboard
-  shortcuts: `/` searches, `n` adds a task, `Esc` closes the open task.
+- The search matches a task's number, title, file name and tags. **Filter** narrows the board by type, priority
+  or tag, and shows archived tasks; the button counts the filters that are on, and **Clear all** turns them off.
+  Clicking a tag on a card filters by it.
 - `http://127.0.0.1:4477/#12` opens task 12 directly, and `#12/changes` opens it on its
-  [Changes](#reviewing-an-agents-changes) tab.
+  [Changes](#reviewing-an-agents-changes) tab (`#12/agent` on its Agent tab).
 - The column header's ⇡ switches a column between your own order and **attention first**, which floats
   tasks whose agent needs you to the top: blocked on a question first, then finished, then crashed.
   In progress and Review start in attention order.
@@ -156,14 +197,20 @@ kanban start 7 --force                   # past a full In progress
 it is **shared** (the board's, saved in the tracker and committed) or kept in **this browser only**, and
 every change is saved as it is made.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.webp">
+  <img src="docs/screenshots/settings-light.webp" alt="The Settings view: a table of columns with their label, key, kind, WIP limit and sort, and whether a full column warns or blocks">
+</picture>
+
 - **Columns** (shared, `kanban.jsonl`): label, key, kind, WIP limit (blank for none), sort, and order (drag
   the grip, or ↑ ↓); add a column after another; remove one, choosing where its tasks go. These go through
   the same store methods as `kanban column add|set|rm`, so the rules and the error messages are the same.
   A new key renames the status everywhere (the board asks first). Below them, whether a full column only
   warns or blocks (see [Columns](#columns)).
 - **Sessions** (shared, `kanban.config.json`): the default profile, the review base branch, the worktree
-  setup command and the plan limit thresholds (`80, 95`, or `none`); blank means the default. Saving changes only that setting's text in the file, so other keys,
-  their order, the indentation and compact arrays stay as they were. A file that is not valid JSON is shown
+  setup command and the plan limit thresholds (`80, 95`, or `none`); blank means the default. Saving changes
+  only that setting's text in the file, so other keys, their order, the indentation and compact arrays stay as
+  they were. A file that is not valid JSON is shown
   with its error and never written over. The rest of the file, and the usage prices, are shown read-only;
   profiles' commands are only ever changed in the file.
 - **Preferences** (this browser, localStorage): Chat or Terminal first, for sessions with a transcript and
@@ -187,6 +234,11 @@ kanban config unset worktrees.setup      # back to the default
 
 **Flow** in the top bar (or `#flow`) swaps the board for a view of how work moves across it, filtered by
 period, type and tag:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flow-dark.webp">
+  <img src="docs/screenshots/flow-light.webp" alt="The Flow view: tiles for tasks done, cycle and lead time, a cumulative flow chart, cycle times and weekly throughput">
+</picture>
 
 - **Cumulative flow**: how many tasks sat in each column at the end of each day.
 - **Cycle time** (from the first active column to done) and **lead time** (from creation to done) of
@@ -212,6 +264,11 @@ Endpoints: `GET /api/flow?days=30|all&tag=…&type=…&tz=<minutes, as getTimezo
 
 **Usage** in the top bar (or `#usage`) swaps the board for how many tokens the agents used and an estimate of
 what they cost, for today, the last 7 or 30 days, or all time:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/usage-dark.webp">
+  <img src="docs/screenshots/usage-light.webp" alt="The Usage view: the plan limits panel with its two windows and their charts, then tiles and a chart of estimated cost by model">
+</picture>
 
 - **Totals**: estimated cost, tokens and calls, output, the prompt and how much of it was read from cache,
   cache writes, and the orchestrator's share.
@@ -259,7 +316,8 @@ are Anthropic's list prices (USD per million tokens, from December 2026) for cur
 - A model id matches its own entry, or the longest entry it starts with at a `-`, `.`, `@`, `:`, `[` or
   `_` (`claude-opus-5-5-20270101` is costed as `claude-opus-5-5`); a provider prefix
   (`us.anthropic.claude-…`) is looked past. A model with no entry is counted, flagged, and left out of
-  the cost.
+  the cost. A newer model without an entry of its own can match an older one this way (`claude-opus-5-6` is
+  costed as `claude-opus-5`); the **By model** table says which price was used, and an entry of its own fixes it.
 
 | Model | Input | Output | Cache read | Cache write (5 min) | Cache write (1 h) | Notes |
 |---|---|---|---|---|---|---|
@@ -317,6 +375,39 @@ board raises a `usage.limit` event, once per window per threshold (one event nam
 jumps past several; again in the next window). The orchestrator is subscribed to `usage.` and treats it as
 something to act on: it holds off starting agents and tells the user.
 
+### Keyboard shortcuts
+
+**?** (or the button in the top bar) lists every shortcut, with the keys as your platform names them:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/shortcuts-dark.webp">
+  <img src="docs/screenshots/shortcuts-light.webp" alt="The keyboard shortcuts dialog, grouped by where each key works">
+</picture>
+
+| Where | Keys | |
+| --- | --- | --- |
+| Anywhere | `?` | Show the shortcuts |
+| | `` Ctrl+` `` | Show or hide the orchestrator |
+| Board | `/` | Search tasks |
+| | `n` | New task |
+| | `Enter` | Open the focused card; in a column's new task field, add the task |
+| | `Esc` | Close the filter panel, or stop adding a task |
+| Task drawer | `Esc` | Close the task; in the title field, put the title back |
+| | `Enter` | In the title field, rename the task |
+| Edit tab | Ctrl+S | Save the markdown |
+| | `Esc` | Leave the editor |
+| Changes tab | Ctrl+Enter | Add the comment to the review, or save your edit |
+| | `Esc` | Drop a new comment, while it is empty |
+| | Shift+click | Comment on a range of lines |
+| Chat | `Enter` | Send |
+| | Shift+Enter | Start a new line |
+| Settings | `Enter` | Save the field, or add the new column |
+| | `Esc` | Put the field back as it was |
+
+On a Mac, Ctrl+S and Ctrl+Enter are Cmd+S and Cmd+Enter. A terminal with the focus gets every key except
+`` Ctrl+` ``. In a [popped-out window](#trays-and-pop-outs), which has no board, `/`, `n` and the `Esc` that closes the
+task or leaves the editor do nothing.
+
 ## Agents and terminals
 
 The board can run agents, each in a terminal you can watch and type into from the browser. Claude Code is
@@ -328,43 +419,59 @@ npm install                    # in this folder: terminals in the browser (ws, n
 node kanban.js serve --open
 ```
 
-- **The orchestrator** runs in a tray beside the board (Ctrl+` shows or hides it). It is an agent with
+- **The orchestrator** runs in a tray beside the board (`` Ctrl+` `` shows or hides it). It is an agent with
   the whole board in view. It starts agents on tasks (`kanban session spawn <n>`), answers them, and asks
   you when something is yours to decide. It works in the main checkout.
-- **Trays.** The orchestrator tray sits on the left or right (⇄ swaps it); drag its inner edge to resize
-  it, or collapse it to a rail that still shows its state. An open task's drawer sits beside it, so both
-  stay in view; on a narrow window they lie over the board instead. On the Agent tab the task's details
-  fold into a one-line header (⌄ shows them), so the terminal gets the height. ⧉ pops either tray out into
-  a window of its own (`/?pane=orchestrator`, `/?pane=task&task=<n>`) while the board shows where it went;
-  ⇲, in that window or on the board, docks it again, as does closing the window. A window you opened at
-  one of those addresses yourself, which the browser will not let the board close, turns into a short
-  note instead (with nothing of the pane left running in it) and a button that pops the pane out again.
-  Sizes, side and what is popped out are remembered in the browser.
 - **Task agents** start from a task's **Agent** tab, or from the orchestrator. Each gets a git worktree
   of its own, beside the repository (`../<repo>-worktrees/<n>-<slug>`), on a branch of its own
   (`kanban/<n>-<slug>`). The tracker's `tasks/` and `kanban.jsonl` are left out of the worktree (sparse
   checkout), so the only task file an agent can edit is the real one. Merging a branch is your call, or
   the orchestrator's with your approval.
-- **Chat or terminal.** The orchestrator tray and a task's Agent tab show their session either as a chat
-  or as its terminal (the Chat | Terminal switch in the pane's header; the choice is remembered, and Chat
-  is the default for tools that keep a transcript). The chat is the conversation read from the session's
-  transcript: your prompts, the agent's answers as markdown, each tool call on one line (click it for its
-  input and result), and the board's events as the hooks delivered them. It follows new messages as they
-  are written, unless you have scrolled up (a pill says how many are new), and loads earlier ones as you
-  scroll back. The box at the bottom types into the session, as `kanban session send` does. A permission
-  prompt needs keys, so while the session waits on one the chat says so and offers the terminal.
-- **Who is working on what.** A task shows its agent's state on its card: Working, Idle, Needs input,
-  Exited or Lost. History and Activity say who made every change: `user` (the board), `cli`, `file` (an
+- **Start, Resume, Nudge, Stop.** Both panes have the same buttons. Nudge types a reminder to check the inbox;
+  Stop ends the session and keeps its worktree and branch; Resume picks the conversation up again.
+- **Who is working on what.** A task shows its agent's state on its card: Starting, Working, Idle,
+  Needs input, Stopped (or Exited, with the code, when it failed) or Lost. History and Activity say who made every change: `user` (the board), `cli`, `file` (an
   edit to the task file nobody announced), `git`, or `agent:<session>`. A task an agent holds is
   *claimed*; `kanban claim` / `release` do it by hand.
 - **When you change a task an agent holds**, the card says *changed* until the agent has read it, and the
   agent is told (`task.user_changed`).
-- **Needs you.** The top bar counts agents that need you and lists every session. The page title shows
+- **Needs you.** The top bar counts agents that need you, and **Sessions** lists every session. The page title shows
   the count too, and an agent that asks a question pops up a notice (and, if you allow it, a desktop
   notification).
 
 Sessions run in tmux on a server of their own (`tmux -L kanban-<hash>`), so they keep running when the
 board's server stops. `kanban session attach <name>` opens one in your terminal.
+
+### Trays and pop-outs
+
+The orchestrator tray sits on the left or right (⇄ swaps it); drag its inner edge to resize it, or collapse it
+to a rail that still shows its state. An open task's drawer sits beside it, so both stay in view; on a narrow
+window they lie over the board instead. On the Agent tab the task's details fold into a one-line header (⌄ shows
+them), so the terminal gets the height.
+
+⧉ pops either tray out into a window of its own (`/?pane=orchestrator`, `/?pane=task&task=<n>`) while the board
+shows where it went; ⇲, in that window or on the board, docks it again, as does closing the window. A window you
+opened at one of those addresses yourself, which the browser will not let the board close, turns into a short
+note instead (with nothing of the pane left running in it) and a button that pops the pane out again. Sizes,
+side and what is popped out are remembered in the browser.
+
+### Chat or terminal
+
+The orchestrator tray and a task's Agent tab show their session either as a chat or as its terminal (the Chat |
+Terminal switch in the pane's header; the choice is remembered, and Chat is the default for tools that keep a
+transcript).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.webp">
+  <img src="docs/screenshots/chat-light.webp" alt="A task open on its Agent tab, showing the session as a chat: prompts, tool calls on one line each, answers, and a banner saying the agent is waiting for permission">
+</picture>
+
+The chat is the conversation read from the session's transcript: your prompts, the agent's answers as markdown,
+each tool call on one line (click it for its input and result), and the board's events as the hooks delivered
+them. It follows new messages as they are written, unless you have scrolled up (a pill says how many are new),
+and loads earlier ones as you scroll back. The box at the bottom types into the session, as `kanban session
+send` does. A permission prompt needs keys, so while the session waits on one the chat says so and offers the
+terminal.
 
 ### Transcripts
 
@@ -406,6 +513,11 @@ A task's **Changes** tab shows what its branch changes, without switching worktr
 review base as a merge-base diff (what `git diff main...kanban/12-…` shows). Cards in Review, and cards whose
 agent has a branch, have a **Changes** button that opens it.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/changes-dark.webp">
+  <img src="docs/screenshots/changes-light.webp" alt="The Changes tab: the branch compared with main, its files, a unified diff with a comment being written on a line, and the review box">
+</picture>
+
 - **The branch** is the one in the task's latest session record (a running session first), so it works after
   the session has ended. With no session record, it is the configured branch name (`kanban/<id>-<slug>`, any
   slug if the task has been renamed). Without a branch, the tab says so.
@@ -416,6 +528,8 @@ agent has a branch, have a **Changes** button that opens it.
 - **Unified or Split**, remembered in the browser. New and deleted files are always shown one-sided.
 - **Uncommitted** adds the changes in the worktree that has the branch checked out (staged, unstaged and
   untracked files), listed apart from the commits.
+- **Reload** loads the branch again. When the agent finishes a turn, the tab offers it rather than changing the
+  diff under you.
 - **Viewed** collapses a file, and is remembered in the browser per task and per version of the file: a file
   that changes since is shown again.
 - **Comments.** Click a line (its number or its text) to comment on it; Shift-click another line, or select text
@@ -449,15 +563,20 @@ Endpoints, for scripts: `GET /api/tasks/:id/changes[?uncommitted=1]` (the summar
 
 ### Events
 
-Every change is an event: `task.created`, `task.moved`, `task.updated`, `task.body_changed`,
-`task.claimed`, `task.released`, `task.user_changed`, `task.deleted`, `column.changed`, `board.imported`,
-`session.started`, `session.busy`, `session.idle`, `session.waiting`, `session.exited`, `session.lost`,
-`message.posted` (a note on a task) and `message.sent` (to one session). `kanban events --follow` prints
-them as they happen.
+Every change is an event. `kanban events --follow` prints them as they happen.
+
+- **Tasks:** `task.created`, `task.moved`, `task.reordered`, `task.updated`, `task.body_changed`, `task.claimed`,
+  `task.released`, `task.user_changed`, `task.wip_blocked` (refused by a full column), `task.deleted`,
+  `task.missing` and `task.restored` (its file went, or came back).
+- **The board:** `column.changed`, `board.settings_changed`, `board.config_changed` and `board.imported`.
+- **Sessions:** `session.started`, `session.busy`, `session.idle`, `session.waiting`, `session.exited` and
+  `session.lost`.
+- **Messages:** `message.posted` (a note on a task) and `message.sent` (to one session).
+- **Plan limits:** `usage.limit` (a window reached a [threshold](#plan-limits)).
 
 A session subscribes to a task or to the whole board, optionally to some types only, and reads its
 **inbox**: what is new since it last looked, minus its own doings. A task agent follows its task; the
-orchestrator follows the board.
+orchestrator follows the board (moves, claims, sessions, messages and plan limits, not every edit).
 
 ```sh
 kanban inbox [--peek] [--wait 30]          # inside a session: what is new
@@ -513,18 +632,30 @@ the profile's `args` to be asked less.
 
 ### Security
 
-The board's server listens on 127.0.0.1 only, refuses requests whose Host header is not local (DNS
-rebinding), refuses writes and terminal connections from other origins, and accepts only JSON bodies. A
+By default the board's server listens on 127.0.0.1 only and refuses requests whose Host header is not local (DNS
+rebinding). It always refuses writes and terminal connections from other origins, and accepts only JSON bodies. A
 request names a profile; the command it runs comes from `kanban.config.json`. The Settings view can change
-only `defaultProfile`, `review.base` and `worktrees.setup` there (the last is a command, run in new
-worktrees). Anyone who can reach the port can still drive the board and its terminals, as anyone at the
-machine could.
+only `defaultProfile`, `review.base`, `worktrees.setup` (a command, run in new worktrees) and
+`usage.planThresholds` there. Anyone who can reach the port can still drive the board and its terminals, as
+anyone at the machine could.
 
-**Remote access.** `kanban serve --host 0.0.0.0` (or `KANBAN_HOST=0.0.0.0`) listens on every interface. Bound
+### Remote access
+
+`kanban serve --host 0.0.0.0` (or `KANBAN_HOST=0.0.0.0`) listens on every interface. Bound
 beyond loopback, the server accepts any Host header but requires a token: open the `?token=…` URL it prints once,
 and a cookie carries the token after that, for pages, the API, events and terminals. The token comes from
 `KANBAN_TOKEN` or is generated into `.kanban/token` (ignored by git); delete that file to issue a new one.
-It is plain HTTP, so use it on a network you trust, or put it behind an SSH tunnel or a TLS proxy.
+Whoever has the token can type into the board's terminals, so treat it as a password.
+
+It is plain HTTP, so use it only on a network you trust. Across any other, leave the server on 127.0.0.1 and use an
+SSH tunnel, which needs neither `--host` nor a token:
+
+```sh
+ssh -L 4477:127.0.0.1:4477 you@the-machine    # then open http://127.0.0.1:4477/ here
+```
+
+A proxy that adds TLS does not work as it is: the browser then sends an `https://` origin, and the server accepts
+writes and terminals only from `http://` and its own Host.
 
 ## In git
 
@@ -576,3 +707,23 @@ Another copy of the tracker run by its path from such a shell (say, a second pro
 own folder and says on stderr that `KANBAN_HOME` was ignored. Pass `--home` to work on the other board
 on purpose. A `KANBAN_HOME` that holds no tracker code, such as a scratch folder, is still honoured.
 `kanban serve` prints the tracker folder it serves, and the board shows its repository's name.
+
+## Design
+
+The board looks like a physical thing: raised cards in sunken wells, keys that press in, lit status lamps, in
+navy and green taken from the logo, by day and by night. Every colour, material, radius and type size is a token in
+[`web/tokens.css`](web/tokens.css). The [design language guide](docs/design-language.md) explains the principles,
+the tokens and the components, and how to use them in another project.
+
+## Licence
+
+Copyright © 2026 Steph Kennedy. The repository has three parts:
+
+- **Code: [MIT](LICENSE).** Everything that runs: `kanban.js`, `lib/`, `bin/`, `web/` (`tokens.css` included),
+  `test/`, `skill/`, `prompts/` and `package.json`.
+- **Documentation and design: [CC BY 4.0](LICENSE-docs).** This README, `docs/` and the design artifacts. Use them
+  as you like, with credit to Steph Kennedy and a link to
+  [this repository](https://github.com/stephentkennedy/agent-kanban) or [stephkennedy.dev](https://stephkennedy.dev).
+- **The logo and branding: all rights reserved.** `web/logo.svg`, `web/logo-mark.svg`, `web/logo-mono.svg`,
+  `web/logo-mark-mono.svg` and the stephkennedy.dev branding are under neither licence. If you fork this project,
+  put your own logo in their place.
