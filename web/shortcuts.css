@@ -45,7 +45,7 @@ dialog.keys-help::backdrop { background: var(--backdrop); }
 .keys-group { break-inside: avoid; padding-top: 0.6rem; }
 .keys-group h3 {
     margin: 0 0 0.35rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -59,19 +59,19 @@ dialog.keys-help::backdrop { background: var(--backdrop); }
 .keys-row.off > * { opacity: 0.5; }
 .keys-where { color: var(--muted); font-size: 0.85em; }
 .keys-plus { color: var(--muted); margin: 0 0.15em; font-size: 0.85em; }
-.keys-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.keys-note { margin: 0; color: var(--muted); font-size: var(--fs-base); }
 
 .keys-help kbd {
     display: inline-block;
     min-width: 1.5em;
     padding: 0.05em 0.4em;
-    font: 600 0.78rem/1.4 var(--mono);
+    font: 600 var(--fs-sm)/1.4 var(--mono);
     text-align: center;
     color: var(--text);
     background: linear-gradient(var(--btn-hi), var(--btn-lo));
     border: 1px solid var(--edge);
     border-bottom-width: 2px;
-    border-radius: 5px;
+    border-radius: var(--radius-control);
     box-shadow: inset 0 1px 0 var(--hl), var(--sh-1);
     text-shadow: var(--emboss);
 }
