@@ -82,6 +82,7 @@
     --alarm-lo: #b52a21;
     --alarm-edge: #8f1e17;
     --alarm-ink: #ffffff;
+    --alarm-led: #ffe9e6;
 
     /* LEDs: a bezel, and a lens in each state's colour. */
     --badge-bg: #0b111d;

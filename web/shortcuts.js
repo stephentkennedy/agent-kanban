@@ -31,6 +31,7 @@
         { id: 'open-card', keys: 'Enter', group: 'board', does: 'Open the focused card' },
         { id: 'quick-add', keys: 'Enter', group: 'board', where: "in a column's new task field", does: 'Add the task' },
         { id: 'quick-add-cancel', keys: 'Escape', group: 'board', where: "in a column's new task field", does: 'Stop adding' },
+        { id: 'close-filters', keys: 'Escape', group: 'board', where: 'in the filter panel', does: 'Close the filters', popout: false },
 
         { id: 'close-drawer', keys: 'Escape', group: 'drawer', does: 'Close the task', popout: false },
         { id: 'title-save', keys: 'Enter', group: 'drawer', where: 'in the title field', does: 'Rename the task' },

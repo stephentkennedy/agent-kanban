@@ -126,7 +126,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
 
 /* A single diode, head-on: a bezel, a domed lens in the state's colour, a hot core and a glint. Whole pixels only,
    so the lens sits centred in its bezel in every browser. */
-.led, .agent-tag i, .dot {
+.led, .agent-tag i, .dot, .live, button.attention::before {
     --led: var(--led-ended);
     width: 14px;
     height: 14px;
@@ -151,36 +151,75 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35), inset 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.45);
 }
 
-/* ---------- top bar ---------- */
+/* ---------- top bar: the logo's navy, in both themes (.chrome, web/tokens.css) ---------- */
 
 .topbar {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 1rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    background: linear-gradient(var(--surface-hi), var(--surface-lo));
+    border-bottom: 1px solid var(--edge);
+    box-shadow: inset 0 1px 0 var(--hl), 0 1px 0 rgb(0 0 0 / 0.25), var(--sh-2);
+    position: relative;
+    z-index: 5;
     flex-wrap: wrap;
 }
-.topbar h1 { font-size: 1rem; margin: 0; white-space: nowrap; }
-.topbar h1 span { color: var(--accent); }
-.filters { display: flex; gap: 0.5rem; flex: 1; flex-wrap: wrap; align-items: center; }
-.filters input[type=search] { width: 14rem; max-width: 100%; }
-.toggle { display: flex; gap: 0.3rem; align-items: center; color: var(--muted); white-space: nowrap; }
-.live { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--muted); flex: none; }
-.live.on { background: var(--ok); }
+.topbar h1 { display: flex; align-items: center; gap: 0.55rem; font-size: 0.95rem; margin: 0 0.25rem 0 0; white-space: nowrap; text-shadow: var(--emboss); }
+.topbar h1 span { color: var(--accent-text); }
+/* The logo's mono mark, in the text colour: it reads better than the colour mark at this size. */
+.brand-mark {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+    background: currentColor;
+    -webkit-mask: url(logo-mark-mono.svg) center / contain no-repeat;
+    mask: url(logo-mark-mono.svg) center / contain no-repeat;
+    filter: drop-shadow(0 1px 0 var(--hl));
+}
+.filters { display: flex; gap: 0.5rem; flex: 1; align-items: center; min-width: 0; }
+.filters input[type=search] { width: 22.5rem; max-width: 100%; flex: 0 1 auto; }
+.filter-btn { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.filter-btn::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    background: currentColor;
+    clip-path: polygon(0 8%, 100% 8%, 62% 52%, 62% 92%, 38% 100%, 38% 52%);
+}
+.filter-btn.filtered, .filter-btn[aria-expanded=true] { background: linear-gradient(var(--btn-down), var(--btn-lo)); box-shadow: var(--inset), 0 1px 0 var(--hl); font-weight: 600; }
+.count-pill { font-weight: 700; color: var(--text); background: var(--well); font-variant-numeric: tabular-nums; }
+.count-pill[hidden] { display: none; }
+.filter-pop { right: auto; width: 18rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.filter-pop[hidden] { display: none; }
+.filter-pop .popover-head { margin-bottom: 0; }
+.filter-pop .popover-head strong { color: var(--heading); }
+.filter-pop .popover-head button { padding: 0.1rem 0.6rem; font-size: var(--fs-sm); }
+.filter-pop > label:not(.toggle) { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.6rem; align-items: center; color: var(--muted); font-size: var(--fs-md); }
+.filter-pop > label select { width: 100%; color: var(--text); }
+.filter-pop .toggle { color: var(--text); font-size: var(--fs-md); }
+.toggle { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); white-space: nowrap; }
+.views > button { padding: 0.2rem 0.75rem; }
+.live { --led: var(--led-ended); }
+.live.on { --led: var(--led-ok); }
+.live:not(.on) { background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--led) 45%, var(--led-off-lens)) 0 50%, color-mix(in srgb, var(--led) 25%, var(--led-off-rim)) 100%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(0 0 0 / 0.45); }
 
 button.attention {
-    background: color-mix(in srgb, var(--s-waiting) 18%, var(--surface));
-    border-color: var(--s-waiting);
-    color: var(--text);
-    font-weight: 600;
+    background: linear-gradient(var(--alarm-hi), var(--alarm) 60%, var(--alarm-lo));
+    border-color: var(--alarm-edge);
+    color: var(--alarm-ink);
+    font-weight: 650;
     white-space: nowrap;
+    text-shadow: 0 -1px 0 rgb(0 0 0 / 0.35);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 0 3px color-mix(in srgb, var(--led-waiting) 22%, transparent), var(--sh-1);
 }
+button.attention { display: inline-flex; align-items: center; gap: 0.45rem; }
+button.attention::before { content: ""; --led: var(--alarm-led); }
+button.attention:hover { background: linear-gradient(var(--alarm-hi), var(--alarm-hi) 30%, var(--alarm)); }
 .count-badge { color: var(--muted); font-variant-numeric: tabular-nums; }
 .count-badge:empty { display: none; }
 .spacer { flex: 1; }
-.hint { color: var(--muted); font-size: 0.8rem; }
+.hint { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---------- agent state ---------- */
 
