@@ -359,6 +359,7 @@
         state.filters[key] = value;
         const input = { type: '#filter-type', priority: '#filter-priority', tag: '#filter-tag', search: '#search' }[key];
         if (input) $(input).value = value;
+        filterMenu.update(state.filters);
         renderBoard();
     }
 
@@ -932,6 +933,17 @@
     $('#filter-priority').addEventListener('change', e => setFilter('priority', e.target.value));
     $('#filter-tag').addEventListener('change', e => setFilter('tag', e.target.value));
     $('#show-archived').addEventListener('change', e => setFilter('archived', e.target.checked));
+    const filterMenu = window.KanbanFilters.menu({
+        button: $('#filter-btn'), panel: $('#filter-pop'), badge: $('#filter-count'), clear: $('#filter-clear'),
+        doc: document, keys,
+        onClear() {
+            Object.assign(state.filters, { type: '', priority: '', tag: '', archived: false });
+            for (const sel of ['#filter-type', '#filter-priority', '#filter-tag']) $(sel).value = '';
+            $('#show-archived').checked = false;
+            filterMenu.update(state.filters);
+            renderBoard();
+        },
+    });
 
     $('#new-task').addEventListener('click', () => {
         const first = document.querySelector('.column');

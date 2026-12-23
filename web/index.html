@@ -6,6 +6,7 @@
     <title>Kanban</title>
     <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
     <script src="prefs.js"></script>
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="flow.css">
     <link rel="stylesheet" href="chat.css">
@@ -15,25 +16,38 @@
     <link rel="stylesheet" href="plan.css">
 </head>
 <body>
-    <header class="topbar">
-        <h1>Kanban <span id="board-name"></span></h1>
+    <header class="topbar chrome">
+        <h1><i class="brand-mark" aria-hidden="true"></i>Kanban <span id="board-name"></span></h1>
         <div class="filters">
-            <input id="search" type="search" placeholder="Search  /" aria-label="Search tasks">
-            <select id="filter-type" aria-label="Filter by type"><option value="">All types</option></select>
-            <select id="filter-priority" aria-label="Filter by priority"><option value="">All priorities</option></select>
-            <select id="filter-tag" aria-label="Filter by tag"><option value="">All tags</option></select>
-            <label class="toggle"><input id="show-archived" type="checkbox"> Archived</label>
+            <input id="search" type="search" placeholder="Search tasks  /" aria-label="Search tasks">
+            <button id="filter-btn" type="button" class="filter-btn" aria-haspopup="true" aria-expanded="false" aria-controls="filter-pop"
+                aria-label="Filter" title="Filter by type, priority and tag">Filter <span id="filter-count" class="count-pill" hidden></span></button>
         </div>
         <button id="attention" class="attention" hidden title="Agents that need you"></button>
-        <button id="flow-btn" aria-pressed="false" title="How work flows: cumulative flow, cycle times, throughput, stuck tasks">Flow</button>
         <button id="plan-ind" class="plan-ind" hidden title="Plan limits"></button>
-        <button id="usage-btn" aria-pressed="false" title="Tokens the agents used and what they cost, by task, session and model">Usage</button>
-        <button id="settings-btn" aria-pressed="false" title="Settings: columns, WIP limits, session settings and this browser's preferences">⚙<span> Settings</span></button>
+        <i class="groove" aria-hidden="true"></i>
+        <span class="seg views" role="group" aria-label="View">
+            <button id="flow-btn" aria-pressed="false" title="How work flows: cumulative flow, cycle times, throughput, stuck tasks">Flow</button>
+            <button id="usage-btn" aria-pressed="false" title="Tokens the agents used and what they cost, by task, session and model">Usage</button>
+            <button id="settings-btn" aria-pressed="false" title="Settings: columns, WIP limits, session settings and this browser's preferences">⚙<span> Settings</span></button>
+        </span>
+        <i class="groove" aria-hidden="true"></i>
         <button id="sessions-btn" title="Agent sessions">Sessions <span id="sessions-count" class="count-badge"></span></button>
         <button id="new-task" class="primary" title="New task (n)">New task</button>
         <button id="keys-btn" class="keys-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-haspopup="dialog">?</button>
         <span id="live" class="live" title="Live updates"></span>
     </header>
+
+    <div id="filter-pop" class="popover filter-pop" role="group" aria-label="Filter the board" hidden>
+        <div class="popover-head">
+            <strong>Filter the board</strong>
+            <button id="filter-clear" type="button">Clear all</button>
+        </div>
+        <label>Type <select id="filter-type" aria-label="Filter by type"><option value="">All types</option></select></label>
+        <label>Priority <select id="filter-priority" aria-label="Filter by priority"><option value="">All priorities</option></select></label>
+        <label>Tag <select id="filter-tag" aria-label="Filter by tag"><option value="">All tags</option></select></label>
+        <label class="toggle"><input id="show-archived" type="checkbox"> Show archived tasks</label>
+    </div>
 
     <div id="sessions-pop" class="popover" hidden>
         <div class="popover-head">
@@ -151,11 +165,13 @@
                 <span id="d-claim" class="claim"></span>
                 <button id="d-open" title="Open the markdown file (set KANBAN_OPEN to choose the program)">Open file</button>
             </div>
-            <div class="tabs" role="tablist">
+            <div class="tabs">
+                <span class="seg" role="tablist" aria-label="Task">
                 <button role="tab" data-tab="preview" aria-selected="true">Preview</button>
                 <button role="tab" data-tab="edit" aria-selected="false">Edit</button>
                 <button role="tab" data-tab="changes" aria-selected="false" title="The task branch's changes, to review and comment on">Changes</button>
                 <button role="tab" data-tab="agent" aria-selected="false">Agent <span id="d-agent-dot"></span></button>
+                </span>
                 <span class="spacer"></span>
                 <span id="d-progress" class="progress-label"></span>
             </div>
@@ -220,6 +236,7 @@
 
     <script src="markdown.js"></script>
     <script src="shortcuts.js"></script>
+    <script src="filters.js"></script>
     <script src="term.js"></script>
     <script src="chat.js"></script>
     <script src="changes.js"></script>

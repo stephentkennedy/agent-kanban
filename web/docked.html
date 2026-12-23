@@ -6,12 +6,14 @@
     <title>Back in the board · Kanban</title>
     <link rel="icon" type="image/svg+xml" href="logo-mark.svg">
     <script src="prefs.js"></script>
+    <link rel="stylesheet" href="tokens.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <!-- Where a popped-out pane goes when it is docked but the browser will not close its window (one the user opened
      by hand). Nothing of the board runs here: no event stream, no terminals, no pane channel. web/docked.js -->
 <body class="docked-page">
     <main class="closed-note">
+        <img class="docked-logo" src="logo-mark.svg" alt="" width="64" height="64">
         <p id="docked-note">This pane is back in the board. You can close this window.</p>
         <button id="docked-reopen" type="button" hidden>Pop it out again</button>
     </main>
