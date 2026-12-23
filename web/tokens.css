@@ -1,0 +1,291 @@
+/* The board's design tokens: every colour, shadow and material the stylesheets use, and nowhere else.
+   Loaded first by index.html and docked.html. Dark is the default; the light palette is the one
+   @media (prefers-color-scheme: light) rule below, whose selector must stay exactly :root, because web/prefs.js
+   rewrites it when someone picks a theme in Settings.
+
+   Everything derives from the logo (web/logo.svg): navy for the chrome, what is selected and focus, and the tint in
+   every neutral; green for the one primary action and the ok light; leaf for highlights and, by night, accent text.
+   Amber and red are not the logo's, and are kept for warnings, waiting agents and errors.
+   Each text pair passes WCAG AA (4.5 : 1) in both themes; see the implementation notes of task #2. */
+:root {
+    /* The logo's own colours. */
+    --brand-navy: #1d3661;
+    --brand-green: #007d00;
+    --brand-leaf: #a7cf8d;
+
+    /* Neutrals: graphite tinted towards navy. */
+    --bg: #0f1626;
+    --bg-hi: #131b2d;
+    --surface: #1b2437;
+    --surface-hi: #222c42;
+    --surface-lo: #182032;
+    --surface-2: #232d44;
+    --well: #0b111d;
+    --well-edge: rgb(167 207 141 / 0.05);
+    --field: #0e1524;
+    --field-edge: #64759a;
+    --text: #e8edf5;
+    --muted: #9fadc4;
+    --heading: #c9d6ee;
+    --edge: #060a12;
+    --edge-soft: #0a0f1a;
+    --border: #2c3852;
+    --term-bg: #0b111d;
+    --term-selection: rgb(143 176 230 / 0.35);
+
+    /* Materials: a raised thing has a highlight on top and a shadow under it; a recessed one an inner shadow. */
+    --hl: rgb(255 255 255 / 0.08);
+    --emboss: 0 -1px 0 rgb(0 0 0 / 0.6);
+    --btn-hi: #2c3852;
+    --btn-lo: #222c42;
+    --btn-down: #161e2f;
+    --sh-1: 0 1px 1px rgb(0 0 0 / 0.5);
+    --sh-2: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 14px -6px rgb(0 0 0 / 0.65);
+    --sh-3: 0 2px 6px rgb(0 0 0 / 0.5), 0 18px 40px -10px rgb(0 0 0 / 0.75);
+    --inset: inset 0 1px 3px rgb(0 0 0 / 0.6);
+    --groove: linear-gradient(to right, rgb(0 0 0 / 0.38) 50%, var(--hl) 50%);
+    --shadow: var(--sh-1);
+    --backdrop: rgb(3 6 12 / 0.6);
+
+    /* Primary action: the logo's green. */
+    --accent: #007d00;
+    --accent-hi: #1f8f1f;
+    --accent-lo: #006400;
+    --accent-edge: #002e00;
+    --accent-ink: #ffffff;
+    --accent-text: #a7cf8d;
+
+    /* Selected (pressed-in navy), focus, highlights (leaf). */
+    --select: #2d4a7c;
+    --select-hi: #3a5c96;
+    --select-ink: #ffffff;
+    --focus: #8fb0e6;
+    --ring: rgb(143 176 230 / 0.35);
+    --leaf-tint: #1e3324;
+    --leaf-line: #a7cf8d;
+    --sel-ring: #a7cf8d;
+
+    /* States, as text. */
+    --busy: #8fb0e6;
+    --idle: #e8b54e;
+    --waiting: #ff8a80;
+    --ended: #8d99ad;
+    --ok: #a7cf8d;
+    --warn: #f2b33d;
+    --danger: #ff8a80;
+    --waiting-tint: #45232a;
+    --busy-tint: #1c2c4a;
+    --ok-tint: #1e3324;
+    --warn-tint: #3a2f1a;
+    --alarm-hi: #f2675b;
+    --alarm: #c9352b;
+    --alarm-lo: #b52a21;
+    --alarm-edge: #8f1e17;
+    --alarm-ink: #ffffff;
+
+    /* LEDs: a bezel, and a lens in each state's colour. */
+    --badge-bg: #0b111d;
+    --led-bezel: #46526a;
+    --led-bezel-lo: #262f42;
+    --led-busy: #4f93f7;
+    --led-idle: #eab24a;
+    --led-waiting: #ff5a4e;
+    --led-ended: #5f6b80;
+    --led-ok: #2fbf2f;
+
+    /* The toast is dark glass in both themes. */
+    --toast-hi: #3a4560;
+    --toast-lo: #232b3d;
+    --toast-edge: #05080f;
+    --toast-ink: #f1f4f9;
+
+    /* Diffs. */
+    --add: #7fd39b;
+    --add-bg: rgb(76 175 122 / 0.14);
+    --add-num: rgb(76 175 122 / 0.24);
+    --del: #ff8a80;
+    --del-bg: rgb(229 83 75 / 0.14);
+    --del-num: rgb(229 83 75 / 0.24);
+    --hunk-bg: rgb(91 156 240 / 0.12);
+    --sel-bg: rgb(167 207 141 / 0.2);
+
+    /* Agent session states (the old names, kept for the views that use them). */
+    --s-busy: var(--busy);
+    --s-idle: var(--idle);
+    --s-waiting: var(--waiting);
+    --s-ended: var(--ended);
+
+    --p-urgent: #ff6b61;
+    --p-high: #eab24a;
+    --p-normal: transparent;
+    --p-low: #5f6b80;
+
+    --t-feature: #8fb0e6;
+    --t-bug: #ff8a80;
+    --t-content: #c9a2f0;
+    --t-chore: #9fadc4;
+    --t-idea: #e8b54e;
+
+    /* Charts: categorical slots in board order, checked for colour-vision separation on these surfaces. */
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
+    --series-other: #6b7891;
+    --chart-grid: #26314a;
+    --chart-axis: #46526a;
+
+    /* Shape and type. */
+    --radius: 10px;
+    --radius-control: 6px;
+    --radius-sm: 4px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --fs-xs: 0.6875rem;
+    --fs-sm: 0.75rem;
+    --fs-md: 0.8125rem;
+    --fs-base: 0.875rem;
+    --fs-lg: 1rem;
+    --fs-xl: 1.25rem;
+    --fs-2xl: 1.625rem;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --bg: #e1e6ee;
+        --bg-hi: #eaeef4;
+        --surface: #f5f7fa;
+        --surface-hi: #fcfdfe;
+        --surface-lo: #edf1f6;
+        --surface-2: #e8edf4;
+        --well: #d9e0ea;
+        --well-edge: rgb(29 54 97 / 0.08);
+        --field: #ffffff;
+        --field-edge: #7f8ca3;
+        --text: #14213a;
+        --muted: #4d5b73;
+        --heading: #1d3661;
+        --edge: #7f8ca3;
+        --edge-soft: #c2cbd8;
+        --border: #c2cbd8;
+        --term-bg: #fbfcfd;
+        --term-selection: rgb(29 54 97 / 0.22);
+
+        --hl: rgb(255 255 255 / 0.9);
+        --emboss: 0 1px 0 rgb(255 255 255 / 0.8);
+        --btn-hi: #ffffff;
+        --btn-lo: #e3e9f1;
+        --btn-down: #d0d9e5;
+        --sh-1: 0 1px 1px rgb(20 33 58 / 0.14);
+        --sh-2: 0 1px 2px rgb(20 33 58 / 0.12), 0 4px 10px -4px rgb(20 33 58 / 0.18);
+        --sh-3: 0 2px 4px rgb(20 33 58 / 0.1), 0 14px 32px -8px rgb(20 33 58 / 0.32);
+        --inset: inset 0 1px 2px rgb(20 33 58 / 0.16);
+        --groove: linear-gradient(to right, rgb(20 33 58 / 0.22) 50%, var(--hl) 50%);
+        --backdrop: rgb(20 33 58 / 0.45);
+
+        --accent-edge: #004a00;
+        --accent-text: #006b00;
+
+        --select: #1d3661;
+        --select-hi: #2b4b82;
+        --focus: #1d3661;
+        --ring: rgb(29 54 97 / 0.3);
+        --leaf-tint: #e4f0dc;
+        --leaf-line: #8dbf6e;
+        --sel-ring: #4f8f35;
+
+        --busy: #2a57a8;
+        --idle: #7d5800;
+        --waiting: #b3261e;
+        --ended: #5f6b80;
+        --ok: #006b00;
+        --warn: #8a5400;
+        --danger: #b3261e;
+        --waiting-tint: #f7dcd9;
+        --busy-tint: #dde6f5;
+        --ok-tint: #e4f0dc;
+        --warn-tint: #f6ead2;
+
+        --badge-bg: #f1f4f8;
+        --led-bezel: #c3cbd7;
+        --led-bezel-lo: #98a3b5;
+        --led-busy: #3d7fe0;
+        --led-idle: #e2a72e;
+        --led-waiting: #ef4136;
+        --led-ended: #98a3b5;
+        --led-ok: #22a722;
+
+        --add: #1f6f3f;
+        --add-bg: #e3f3e8;
+        --add-num: #c9e8d4;
+        --del: #b3261e;
+        --del-bg: #fbe9e7;
+        --del-num: #f5d2ce;
+        --hunk-bg: #e6edf8;
+        --sel-bg: #e4f0dc;
+
+        --p-urgent: #c52f25;
+        --p-high: #d99a1e;
+        --p-low: #a3adbd;
+
+        --t-feature: #2a57a8;
+        --t-bug: #b3261e;
+        --t-content: #7442b0;
+        --t-chore: #4d5b73;
+        --t-idea: #7d5800;
+
+        --series-1: #257de0;
+        --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
+        --series-other: #a3adbd;
+        --chart-grid: #dde3ec;
+        --chart-axis: #b4bfcf;
+        color-scheme: light;
+    }
+}
+
+/* The top bar is the logo's navy in both themes. Controls inside it read these values instead. */
+.chrome {
+    --surface-hi: #2b4b82;
+    --surface-lo: #1d3661;
+    --surface: #22406f;
+    --surface-2: #2a4a7f;
+    --well: #152a4d;
+    --field: #142849;
+    --field-edge: #6f86b3;
+    --well-edge: rgb(0 0 0 / 0.2);
+    --text: #ffffff;
+    --muted: #c8d4ea;
+    --heading: #ffffff;
+    --accent-text: #a7cf8d;
+    --edge: #0c1a33;
+    --edge-soft: #10213f;
+    --border: #3a5a90;
+    --hl: rgb(255 255 255 / 0.16);
+    --emboss: 0 -1px 0 rgb(0 0 0 / 0.45);
+    --btn-hi: #36588f;
+    --btn-lo: #284679;
+    --btn-down: #172c52;
+    --select: #0f203d;
+    --select-hi: #142849;
+    --inset: inset 0 1px 3px rgb(0 0 0 / 0.45);
+    --groove: linear-gradient(to right, rgb(0 0 0 / 0.38) 50%, rgb(255 255 255 / 0.16) 50%);
+    --focus: #a7cf8d;
+    --ring: rgb(167 207 141 / 0.4);
+    --idle: #f2c35e;
+    --warn: #f2c35e;
+    --danger: #ff9b92;
+    --led-bezel: #5a6f96;
+    --led-bezel-lo: #2a3f66;
+    color: var(--text);
+}

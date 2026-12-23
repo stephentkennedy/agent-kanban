@@ -1,7 +1,7 @@
 /* The Usage view and the drawer's Usage section. The view also has the class "flow", so cards, tiles, tables and the
    tooltip look as they do in the Flow view; models take the categorical slots in the order they were first used. */
 
-#usage-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+#usage-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 /* The board's filters do not apply to the Usage view. */
 body.usage-on .topbar .filters { visibility: hidden; }
 

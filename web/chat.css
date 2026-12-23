@@ -94,7 +94,7 @@
 .chat-pill {
     position: absolute; left: 50%; transform: translateX(-50%); bottom: 4.2rem; z-index: 2;
     border-radius: 999px; padding: 0.25rem 0.8rem; font-size: 0.78rem; box-shadow: var(--shadow);
-    background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600;
+    background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600;
 }
 .chat-pill[hidden] { display: none; }
 .chat-waiting {

@@ -1,6 +1,6 @@
 /* The Settings view. It also has the class "flow", so it scrolls and pads like the Flow and Usage views. */
 
-#settings-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+#settings-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 #settings[hidden] { display: none; }
 body.settings-on .topbar .filters { visibility: hidden; }
 @media (max-width: 900px) { #settings-btn span { display: none; } }

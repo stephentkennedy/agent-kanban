@@ -1,39 +1,6 @@
-/* The Flow view and the drawer's timeline. Columns take the categorical slots in board order; both sets were
-   checked for color-vision separation against the board's surfaces (dark #1e2128, light #ffffff). */
-:root {
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #0aac23;
-    --series-7: #9887ef;
-    --series-8: #eb6263;
-    --series-other: #6b737d;
-    --chart-grid: #2c3039;
-    --chart-axis: #4a505c;
-    --warn: #fbb315;
-}
-
-@media (prefers-color-scheme: light) {
-    :root {
-        --series-1: #257de0;
-        --series-2: #f47230;
-        --series-3: #00b894;
-        --series-4: #f2a600;
-        --series-5: #ee7fac;
-        --series-6: #008a17;
-        --series-7: #6a4ce2;
-        --series-8: #ec4647;
-        --series-other: #a3a9b2;
-        --chart-grid: #e7e7e7;
-        --chart-axis: #c2c2c2;
-        --warn: #b7791f;
-    }
-}
-
+/* The Flow view and the drawer's timeline. Columns take the categorical slots (--series-*, web/tokens.css) in board order. */
 #board[hidden], #flow[hidden] { display: none; }
-#flow-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+#flow-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 /* The board's filters do not apply to the Flow view, which has its own. */
 body.flow-on .topbar .filters { visibility: hidden; }
 
