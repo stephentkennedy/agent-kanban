@@ -2,6 +2,7 @@
     "name": "agent-kanban",
     "version": "0.1.0",
     "private": true,
+    "license": "MIT",
     "description": "Kanban feature tracker and agent orchestration board: markdown task files with status and metadata in SQLite, and agent sessions in tmux.",
     "bin": {
         "kanban": "kanban.js"
