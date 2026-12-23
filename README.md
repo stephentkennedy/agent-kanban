@@ -717,7 +717,7 @@ the tokens and the components, and how to use them in another project.
 
 ## Licence
 
-Copyright © 2026 Steph Kennedy. The repository has three parts:
+Copyright © 2026 Steph Kennedy. The repository has three parts, set out in [NOTICE](NOTICE):
 
 - **Code: [MIT](LICENSE).** Everything that runs: `kanban.js`, `lib/`, `bin/`, `web/` (`tokens.css` included),
   `test/`, `skill/`, `prompts/` and `package.json`.

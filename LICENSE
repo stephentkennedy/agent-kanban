@@ -19,21 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-
-What this licence covers
-
-"The Software" is the code in this repository: everything that runs, including
-kanban.js, lib/, bin/, web/ (its JavaScript, HTML and CSS, tokens.css
-included), test/, skill/, prompts/ and package.json.
-
-It does not cover:
-
-- The documentation and design: README.md, docs/ and the design artifacts.
-  Those are under CC BY 4.0; see LICENSE-docs.
-- The logo and branding: web/logo.svg, web/logo-mark.svg, web/logo-mono.svg,
-  web/logo-mark-mono.svg, the logo wherever else it appears, and the
-  stephkennedy.dev branding. These are under neither licence.
-  Copyright (c) Steph Kennedy. All rights reserved. If you fork or
-  redistribute this project, replace the logo files with your own.

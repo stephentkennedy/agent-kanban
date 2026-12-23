@@ -1,0 +1,21 @@
+agent-kanban
+Copyright (c) 2026 Steph Kennedy
+
+This repository has three parts, under different terms.
+
+1. Code: MIT licence (see LICENSE)
+
+   Everything that runs, including kanban.js, lib/, bin/, web/ (its JavaScript,
+   HTML and CSS, tokens.css included), test/, skill/, prompts/ and package.json.
+
+2. Documentation and design: CC BY 4.0 (see LICENSE-docs)
+
+   README.md, docs/ and the project's design artifacts. LICENSE-docs says how
+   to credit them.
+
+3. The logo and branding: all rights reserved
+
+   web/logo.svg, web/logo-mark.svg, web/logo-mono.svg, web/logo-mark-mono.svg,
+   the logo wherever else it appears, and the stephkennedy.dev branding are
+   under neither licence. Copyright (c) Steph Kennedy. All rights reserved. If
+   you fork or redistribute this project, replace the logo files with your own.
