@@ -6,14 +6,11 @@
 
 button.plan-ind { display: inline-flex; gap: 0.7rem; align-items: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.plan-ind[hidden] { display: none; }
-button.plan-ind.alarm { border-color: var(--danger); }
+button.plan-ind.alarm { border-color: var(--danger); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 2px color-mix(in srgb, var(--led-waiting) 40%, transparent); }
 .plan-ind .pi { display: inline-flex; align-items: center; gap: 0.3rem; }
 .plan-ind .pi-label { color: var(--muted); font-size: 0.78rem; }
-.plan-ind .pi-meter { width: 2.6rem; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; display: inline-block; }
-.plan-ind .pi-meter i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+.plan-ind .pi-meter { display: none; } /* the percentage says it: a bar this small was no use */
 .plan-ind .pi b { font-weight: 600; font-size: 0.82rem; }
-.plan-ind .pi.warn .pi-meter i { background: var(--warn); }
-.plan-ind .pi.alarm .pi-meter i { background: var(--danger); }
 .plan-ind .pi.warn b { color: var(--warn); }
 .plan-ind .pi.alarm b { color: var(--danger); }
 .plan-ind .pi.stale { opacity: 0.6; }
@@ -29,12 +26,16 @@ button.plan-ind.alarm { border-color: var(--danger); }
     font-size: 0.85rem;
 }
 .plan-row .pl-label { font-weight: 600; }
-.plan-row .pl-meter { position: relative; height: 10px; border-radius: 5px; background: var(--surface-2); }
-.plan-row .pl-meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--ok); min-width: 2px; }
+.plan-row .pl-meter { position: relative; height: 10px; border-radius: 999px; background: var(--well); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25), 0 1px 0 var(--hl); }
+.plan-row .pl-meter i {
+    --c: var(--led-ok);
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; min-width: 2px;
+    background: linear-gradient(color-mix(in srgb, var(--c) 70%, white), var(--c) 60%); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.15);
+}
 .plan-row .pl-meter s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--muted); opacity: 0.7; }
 .plan-row .pl-pct { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.plan-row.warn .pl-meter i { background: var(--warn); }
-.plan-row.alarm .pl-meter i { background: var(--danger); }
+.plan-row.warn .pl-meter i { --c: var(--led-idle); }
+.plan-row.alarm .pl-meter i { --c: var(--led-waiting); }
 .plan-row.warn .pl-pct { color: var(--warn); }
 .plan-row.alarm .pl-pct { color: var(--danger); }
 .plan-row.reset .pl-pct, .plan-row.missing .pl-pct { color: var(--muted); }
@@ -49,7 +50,7 @@ button.plan-ind.alarm { border-color: var(--danger); }
 
 .plan-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; margin-bottom: 0.5rem; }
 .plan-chart { min-width: 0; }
-.plan-chart h3 { font-size: 0.85rem; margin: 0 0 0.3rem; font-weight: 600; }
+.plan-chart h3 { font-size: var(--fs-base); margin: 0 0 0.3rem; font-weight: 650; color: var(--heading); }
 .plan-chart h3 .sub { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
 svg.chart .pl-line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 svg.chart .pl-tail { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-dasharray: 2 4; opacity: 0.6; }

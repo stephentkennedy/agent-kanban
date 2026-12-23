@@ -6,12 +6,9 @@ body.flow-on .topbar .filters { visibility: hidden; }
 .flow { flex: 1 1 0; min-height: 0; min-width: 10rem; overflow: auto; position: relative; padding: 0 1rem 1.5rem; }
 .flow-filters {
     position: sticky; top: 0; z-index: 2; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
-    padding: 0.75rem 0; background: var(--bg);
+    padding: 0.75rem 0; background: linear-gradient(var(--bg-hi), var(--bg)) fixed;
 }
-.flow-filters strong { margin-right: 0.5rem; }
-.flow-filters select {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem 0.5rem;
-}
+.flow-filters strong { margin-right: 0.5rem; font-size: var(--fs-lg); color: var(--heading); text-shadow: var(--emboss); }
 .flow-body { display: flex; flex-direction: column; gap: 1rem; }
 .flow-empty { color: var(--muted); margin: 0.5rem 0; }
 .flow-note { color: var(--muted); font-size: 0.78rem; margin: 0.5rem 0 0; }
@@ -19,17 +16,21 @@ body.flow-on .topbar .filters { visibility: hidden; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.75rem; }
 .tile {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.8rem;
+    background: linear-gradient(var(--surface-hi), var(--surface)); border: 1px solid var(--edge-soft); border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--hl), var(--sh-2); padding: 0.6rem 0.8rem;
     display: flex; flex-direction: column; gap: 0.1rem;
 }
-.tile .label { color: var(--muted); font-size: 0.8rem; }
-.tile .value { font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.tile .label { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; text-shadow: var(--emboss); }
+.tile .value { font-size: var(--fs-2xl); font-weight: 650; line-height: 1.2; color: var(--heading); text-shadow: var(--emboss); }
 .tile .value small { font-size: 1rem; color: var(--muted); font-weight: 400; }
 .tile .sub { color: var(--muted); font-size: 0.75rem; }
-.tile.flag { border-color: var(--warn); }
+.tile.flag { border-color: var(--warn); box-shadow: inset 0 1px 0 var(--hl), 0 0 0 2px color-mix(in srgb, var(--warn) 30%, transparent), var(--sh-2); }
 
-.flow-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; min-width: 0; }
-.flow-card h2 { font-size: 0.95rem; margin: 0 0 0.5rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.flow-card {
+    background: linear-gradient(var(--surface-hi), var(--surface) 4rem); border: 1px solid var(--edge-soft); border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 var(--hl), var(--sh-2); padding: 0.75rem 1rem; min-width: 0;
+}
+.flow-card h2 { font-size: var(--fs-lg); margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: var(--heading); text-shadow: var(--emboss); }
 .flow-card h2 .sub { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
 .flow-card h2 .seg { margin-left: auto; }
 .flow-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1rem; }
@@ -57,8 +58,8 @@ svg.chart text.cap { fill: var(--text); }
 
 .flow-tip {
     position: absolute; z-index: 5; pointer-events: none; min-width: 9rem; max-width: 20rem;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow);
-    padding: 0.45rem 0.6rem; font-size: 0.8rem;
+    background: linear-gradient(var(--surface-hi), var(--surface)); border: 1px solid var(--edge-soft); border-radius: 8px;
+    box-shadow: inset 0 1px 0 var(--hl), var(--sh-3); padding: 0.45rem 0.6rem; font-size: var(--fs-md);
 }
 .flow-tip[hidden] { display: none; }
 .flow-tip strong { display: block; margin-bottom: 0.2rem; }
@@ -68,14 +69,14 @@ svg.chart text.cap { fill: var(--text); }
 .flow-tip .total { border-top: 1px solid var(--border); margin-top: 0.2rem; padding-top: 0.2rem; }
 
 .flow table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
-.flow th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem; white-space: nowrap; }
-.flow td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem; vertical-align: middle; }
+.flow th { text-align: left; color: var(--muted); font-weight: 650; font-size: var(--fs-sm); border-bottom: 1px solid var(--edge-soft); padding: 0.3rem 0.5rem; white-space: nowrap; }
+.flow td { border-bottom: 1px solid var(--edge-soft); padding: 0.3rem 0.5rem; vertical-align: middle; }
 .flow tr:last-child td { border-bottom: none; }
 .flow .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .flow .scroll { overflow-x: auto; max-height: 24rem; overflow-y: auto; }
 .flow tr.link, .flow li.link { cursor: pointer; }
 .flow tr.link:hover td, .flow li.link:hover { background: var(--surface-2); }
-.flow tr.over td { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+.flow tr.over td { background: var(--warn-tint); }
 .flow .tid { color: var(--muted); font-variant-numeric: tabular-nums; }
 .flow-table { margin-top: 0.5rem; }
 .flow-table summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }

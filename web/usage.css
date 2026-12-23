@@ -23,8 +23,8 @@ body.usage-on .topbar .filters { visibility: hidden; }
 .usage-box .legend span span { margin-left: 0.25rem; }
 .usage-box .scroll { overflow-x: auto; }
 .usage-box table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
-.usage-box th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); padding: 0.25rem 0.4rem; white-space: nowrap; }
-.usage-box td { border-bottom: 1px solid var(--border); padding: 0.25rem 0.4rem; vertical-align: middle; }
+.usage-box th { text-align: left; color: var(--muted); font-weight: 650; border-bottom: 1px solid var(--edge-soft); padding: 0.25rem 0.4rem; white-space: nowrap; }
+.usage-box td { border-bottom: 1px solid var(--edge-soft); padding: 0.25rem 0.4rem; vertical-align: middle; }
 .usage-box tr:last-child td { border-bottom: none; }
 .usage-box .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .usage-box .flow-empty, .usage-box .flow-note { margin: 0.4rem 0 0; }
