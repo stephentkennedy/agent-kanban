@@ -65,7 +65,7 @@
 
     /* Primary action: the logo's green. */
     --accent: #007d00;
-    --accent-hi: #1f8f1f;
+    --accent-hi: #188618;
     --accent-lo: #006400;
     --accent-edge: #002e00;
     --accent-ink: #ffffff;
@@ -93,7 +93,7 @@
     --busy-tint: #1c2c4a;
     --ok-tint: #1e3324;
     --warn-tint: #3a2f1a;
-    --alarm-hi: #f2675b;
+    --alarm-hi: #d64035;
     --alarm: #c9352b;
     --alarm-lo: #b52a21;
     --alarm-edge: #8f1e17;
